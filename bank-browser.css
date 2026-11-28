@@ -95,3 +95,23 @@
 @supports(content-visibility:auto){
  #bank #wordList .ww-bank-entry{content-visibility:auto;contain-intrinsic-size:auto 110px}
 }
+
+/* V125: override the legacy .list { max-height:470px; overflow:auto }.
+   The document is the ONLY vertical scroll container on vocabulary screens. */
+#bank[data-ww-bank-view="words"] #wordList {
+ height:auto!important;
+ max-height:none!important;
+ min-height:0!important;
+ overflow:visible!important;
+ align-content:start;
+}
+#bank[data-ww-bank-view="words"] .ww-bank-content {
+ height:auto!important;
+ max-height:none!important;
+ overflow:visible!important;
+ padding-bottom:0!important;
+ margin-bottom:0!important;
+}
+body.ww-game-interface:has(#bank.active[data-ww-bank-view="words"]) main{
+ padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;
+}

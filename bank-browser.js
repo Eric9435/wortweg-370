@@ -1,7 +1,7 @@
 /* WortWeg 370 · one complete continuous list per selected CEFR level. */
 (()=>{
  'use strict';
- const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css?v=124';document.head.append(stylesheet);
+ const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css?v=125';document.head.append(stylesheet);
  const $=id=>document.getElementById(id);
  const section=$('bank'),list=$('wordList'),search=$('wordSearch'),level=$('bankLevel'),counter=$('bankCount'),data=$('data');
  if(!section||!list||!search||!level||!counter||!data)return;
@@ -21,7 +21,7 @@
  const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
  const button=(label,fn)=>{const b=make('button','ww-bank-btn',label);b.type='button';b.addEventListener('click',fn);return b;};
  const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
- chooser.append(make('h2','','Choose vocabulary level'));chooser.append(make('p','muted','V124 · Complete continuous vocabulary'));
+ chooser.append(make('h2','','Choose vocabulary level'));chooser.append(make('p','muted','V125 · Full-screen vocabulary'));
  const grid=make('div','ww-level-grid');
  const options=[['A1','Foundation'],['A2','Everyday German'],['B1','Independent'],['B2','Upper intermediate'],['C1','Advanced'],['C2','Mastery'],['ALL','All vocabulary']];
  for(const [lv,title] of options){
