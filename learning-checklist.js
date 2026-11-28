@@ -85,9 +85,9 @@ const $=id=>root.querySelector('#'+id);
 const chooser=document.createElement('div');chooser.className='ww-level-chooser';chooser.innerHTML='<h2>Choose learning level</h2><div class="ww-level-grid"></div>';
 const detail=document.createElement('div');detail.className='ww-level-detail-heading';const levelBack=document.createElement('button');levelBack.type='button';levelBack.className='btn secondary';levelBack.textContent='‹ All levels';levelBack.onclick=()=>showLevels();const detailTitle=document.createElement('h2');detail.append(levelBack,detailTitle);
 for(const opt of $('ww-cl-level').options){const b=document.createElement('button');b.type='button';b.className='ww-level-card';b.dataset.level=opt.value;b.textContent=opt.textContent;b.onclick=()=>openLevel(opt.value);chooser.querySelector('.ww-level-grid').append(b)}
-$('ww-cl-summary').after(chooser,detail);
-function showLevels(){root.dataset.wwLevelView='levels';window.scrollTo?.(0,0);}
-function openLevel(lv){$('ww-cl-level').value=lv;root.dataset.wwLevelView='words';detailTitle.textContent=(lv==='All'?'All levels':lv)+' · Learning checklist';render();window.scrollTo?.(0,0);}
+$('ww-cl-summary').before(chooser,detail);
+function showLevels(){root.dataset.wwLevelView='levels';$('ww-cl-back').textContent='‹ Home';window.scrollTo?.(0,0);}
+function openLevel(lv){$('ww-cl-level').value=lv;root.dataset.wwLevelView='words';$('ww-cl-back').textContent='‹ All levels';detailTitle.textContent=(lv==='All'?'All levels':lv)+' · Learning checklist';render();window.scrollTo?.(0,0);}
 const account=()=>String(window.WortWegAccountSnapshot?.uid||'guest');
 const storageKey=()=> 'wortweg370-curriculum-v1:'+account();
 let state={};

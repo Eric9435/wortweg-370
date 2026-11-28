@@ -71,3 +71,12 @@
 #ww-curriculum[data-ww-level-view="levels"] > :is(.ww-cl-filters,#ww-cl-count,.ww-cl-table-wrap,.ww-level-detail-heading){display:none!important}
 #ww-curriculum[data-ww-level-view="words"] > :is(#ww-cl-summary,.ww-level-chooser){display:none!important}
 #ww-curriculum[data-ww-level-view="words"] label:has(> #ww-cl-level){display:none!important}
+
+/* The original bank level control is a sibling label/select inside a div. */
+#bank[data-ww-bank-view="words"] .form-grid > div:has(> #bankLevel){display:none!important}
+#bank[data-ww-bank-view="words"] .form-grid{grid-template-columns:1fr!important}
+#bank.ww-has-page-nav .ww-level-detail-heading > button,#seen.ww-has-page-nav .ww-level-detail-heading > button{display:none!important}
+#seen[data-ww-level-view="levels"] #ww-seen-page-overview,#seen[data-ww-level-view="levels"] #ww-seen-levels{margin-top:12px}
+#ww-curriculum[data-ww-level-view="words"] .ww-cl-head > div{display:none}
+
+#ww-curriculum[data-ww-level-view="words"] .ww-level-detail-heading > button{display:none!important}

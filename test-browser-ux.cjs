@@ -249,6 +249,19 @@ async function home(browser,width){
   }else note('Home availability','Guest/login state may hide dashboard. Home interaction cannot be fully exercised without user account.');
   await inspect(p,'Home @'+width,false);
   await screenshot(p,'home-'+width);
+  if(await p.evaluate(()=>!!window.WortWegBank&&!!document.getElementById('bank'))){
+   await p.evaluate(()=>{window.WortWeg.navigate('bank');window.WortWegBank.showLevels();});
+   const chooserVisible=await p.$eval('#ww-bank-level-chooser',el=>!!el.getClientRects().length);
+   if(chooserVisible){
+    check('Bank chooser hides word list @'+width,await p.$eval('#wordList',el=>!el.getClientRects().length));
+    await p.click('#ww-bank-level-chooser [data-level="B2"]');
+    check('B2 opens a separate screen @'+width,await p.evaluate(()=>window.WortWegBank.getView()==='words'&&document.getElementById('ww-bank-level-chooser').hidden&&!!document.getElementById('wordList').getClientRects().length&&window.scrollY===0));
+    check('Only B2 entries are rendered @'+width,await p.$eval('#wordList .ww-bank-entry .badgetext',els=>els.length>0&&els.every(el=>el.textContent==='B2')));
+    await screenshot(p,'word-bank-b2-'+width);
+    await p.evaluate(()=>window.WortWegBank.back());
+    check('Bank back returns to chooser @'+width,await p.evaluate(()=>window.WortWegBank.getView()==='levels'&&!!document.getElementById('ww-bank-level-chooser').getClientRects().length&&!document.getElementById('wordList').getClientRects().length));
+   }else note('Word Bank @'+width,'Account gate prevented visible browser interaction; unit tests exercise the screen state.');
+  }
  }catch(e){check('Home interface @'+width,false,String(e).slice(0,270))}finally{await p.close()}
 }
 async function run(){

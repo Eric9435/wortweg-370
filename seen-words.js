@@ -218,7 +218,7 @@
  const backButton=document.createElement('button');backButton.type='button';backButton.className='btn secondary';backButton.textContent='‹ All levels';backButton.onclick=()=>showLevels();
  const detailTitle=document.createElement('h2');detail.append(backButton,detailTitle);
  for(const opt of levelSelect.options){const b=document.createElement('button');b.type='button';b.className='ww-level-card';b.textContent=opt.textContent;b.dataset.level=opt.value;b.onclick=()=>openLevel(opt.value);chooser.querySelector('.ww-level-grid').append(b)}
- $local('ww-seen-levels').after(chooser,detail);
+ $local('ww-seen-page-overview').before(chooser,detail);
  function showLevels(reset=true){page.dataset.wwLevelView='levels';if(reset)window.scrollTo?.(0,0);}
  function openLevel(lv){levelSelect.value=lv;page.dataset.wwLevelView='words';detailTitle.textContent=(lv==='all'?'All levels':lv)+' · Word history';shown=50;renderTable();window.scrollTo?.(0,0);}
  showLevels(false);
