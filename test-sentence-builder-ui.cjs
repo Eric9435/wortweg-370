@@ -12,13 +12,14 @@ for(const source of ['sentence-builder-data.js','sentence-builder-lifetime-1.js'
 const click=x=>x.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
 const query=selector=>d.querySelector(selector);
 assert.equal(query('#courseFilters').children.length,8,'All/Tenses/A1–C2 filters');
-assert.equal(query('#lessonGrid').children.length,36,'36 topics on initial Home screen');
+assert.equal(query('#lessonGrid').hidden,true,'Level chooser is the only initial course view');
 assert.equal(query('#totalSolved').textContent,'1','Previous tense mastery must survive expansion');
 assert.match(query('#totalAvailable').textContent,/360/,'360 total exercises displayed');
 function filter(level,count){
+ if(query('#courseFilters').hidden)click(query('#sentenceLevelBack'));
  const target=[...query('#courseFilters').children].find(x=>x.textContent.startsWith(level+' ·'));
  assert(target,'Filter missing: '+level);click(target);
- assert.equal(query('#lessonGrid').children.length,count,'Wrong number of '+level+' topics');
+ assert.equal(query('#lessonGrid').children.length,count,'Wrong number of '+level+' topics');assert.equal(query('#courseFilters').hidden,true,'Selected level replaces chooser');assert.equal(query('#lessonGrid').hidden,false);
 }
 for(const level of ['A1','A2','B1','B2','C1','C2'])filter(level,4);
 filter('Tenses',12);

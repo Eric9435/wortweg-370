@@ -47,6 +47,8 @@ h2{font-size:23px;letter-spacing:-.025em;margin:0}
 .copy{border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:6px 11px;font-size:12px;font-weight:650}
 @media(max-width:600px){.top-inner{padding:12px 15px}main{padding:22px 12px 72px}.entry-line{padding:11px 10px;gap:9px}.entry-label{gap:6px;font-size:14px}.details{padding:13px 14px}.german{font-size:16px}.toggle{min-width:57px}.tick{width:20px;height:20px}}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#e7edf4;--sub:#afbdcb;--line:#33465d;--paper:#1b2a3a;--bg:#111c2a;--tint:#203e4d}.actions button,.toggle,.copy{background:#203144;color:var(--ink)}.toggle{color:#80d3ef}.details{background:#162737}.german strong{color:#80d3ef}.track{background:#34465a}}
+
+html{scroll-behavior:auto}.level-chooser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.level-chooser button{padding:18px;text-align:left;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:13px;font-weight:700;min-height:76px}.level-chooser button small{display:block;color:var(--sub);font-weight:400}.actions#g200Nav{justify-content:flex-start;flex-wrap:wrap}.level{margin-top:12px}@media(max-width:420px){.level-chooser{grid-template-columns:1fr}}
 </style>
 <script defer src="./grammar-200-a1.js"></script>
 <script defer src="./grammar-200-a2.js"></script>
@@ -59,7 +61,7 @@ h2{font-size:23px;letter-spacing:-.025em;margin:0}
 <main>
 <div class="heading"><h1>Grammar 200</h1><span class="progress" id="totalProgress">0 / 200</span></div>
 <div class="track" aria-hidden="true"><span id="progressBar"></span></div>
-<div class="actions"><button id="toggleAll" type="button">Show All</button></div>
+<nav id="levelChooser" class="level-chooser" aria-label="Choose Grammar 200 level"></nav><div class="actions" id="g200Nav" hidden><button id="g200Back" type="button">‹ Levels</button><button id="g200Prev" type="button" hidden>Previous</button><button id="g200Next" type="button" hidden>Next</button><button id="toggleAll" type="button" hidden>Show All</button></div>
 <div id="levels"></div>
 </main>
 <script>
@@ -72,7 +74,7 @@ const storageKey='wortweg370:grammar200:checked:v1';
 let saved={};
 try{const value=JSON.parse(localStorage.getItem(storageKey)||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))saved=value;}catch{}
 const details=[];
-const allRows=[];
+const allRows=[];let currentLevel=null,currentDetail=null;const heading=document.querySelector('.heading h1'),levelChooser=document.getElementById('levelChooser');
 const create=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch{}}
 function refresh(){
@@ -92,7 +94,7 @@ function setExpanded(item,open){
  item.btn.textContent=open?'Hide':'Show';
  item.btn.setAttribute('aria-expanded',String(open));
 }
-function refreshAllButton(){document.getElementById('toggleAll').textContent=details.length&&details.every(o=>!o.panel.hidden)?'Hide All':'Show All';}
+function refreshAllButton(){}
 for(const level of levels){
  const rows=data[level];
  if(!Array.isArray(rows)||rows.length!==40){root.append(create('p','',level+' (0 / 40)'));continue;}
@@ -129,18 +131,16 @@ for(const level of levels){
    catch{const box=document.createElement('textarea');box.value=full;document.body.append(box);box.select();try{document.execCommand('copy');copy.textContent='Copied';setTimeout(()=>copy.textContent='Copy',1300);}catch{}box.remove();}
   });
   panel.append(copy);article.append(panel);
-  toggle.addEventListener('click',()=>{setExpanded({panel,btn:toggle},panel.hidden);refreshAllButton();});
-  details.push({panel,btn:toggle});list.append(article);
+  toggle.addEventListener('click',()=>{if(currentDetail?.id===id)showLevel(level);else showDetail(id)});
+  details.push({id,level,index:i,article,panel,btn:toggle});list.append(article);
  });
  root.append(section);
 }
-const all=document.getElementById('toggleAll');
-all.addEventListener('click',()=>{
- const toOpen=details.some(o=>o.panel.hidden);
- details.forEach(o=>setExpanded(o,toOpen));
- refreshAllButton();
-});
-refresh();refreshAllButton();
+function scrollTop(){window.scrollTo(0,0)}
+function showLevel(level){currentLevel=level;currentDetail=null;heading.textContent=level?'Grammar 200 · '+level:'Grammar 200';levelChooser.hidden=!!level;root.hidden=!level;document.getElementById('g200Nav').hidden=!level;document.getElementById('g200Back').textContent='‹ Levels';for(const el of root.querySelectorAll('.level'))el.hidden=el.id!=='level-'+level;for(const x of details){x.article.hidden=false;setExpanded(x,false)}document.getElementById('g200Prev').hidden=document.getElementById('g200Next').hidden=true;scrollTop()}
+function showDetail(id){const x=details.find(o=>o.id===id);if(!x)return;currentLevel=x.level;currentDetail=x;heading.textContent='Grammar 200 · '+x.level+' · '+(x.index+1)+'/40';for(const o of details){o.article.hidden=o!==x;setExpanded(o,o===x)}for(const el of root.querySelectorAll('.level'))el.hidden=el.id!=='level-'+x.level;document.getElementById('g200Back').textContent='‹ '+x.level+' topics';const prev=document.getElementById('g200Prev'),next=document.getElementById('g200Next');prev.hidden=next.hidden=false;prev.disabled=x.index===0;next.disabled=x.index===39;scrollTop()}
+for(const level of levels){const b=create('button','',level+' Grammar ›');b.type='button';b.dataset.level=level;b.append(create('small','','40 grammar topics'));b.onclick=()=>showLevel(level);levelChooser.append(b)}
+document.getElementById('g200Back').onclick=()=>showLevel(currentDetail?currentLevel:null);document.getElementById('g200Prev').onclick=()=>{if(currentDetail&&currentDetail.index>0)showDetail(currentLevel+'-'+currentDetail.index)};document.getElementById('g200Next').onclick=()=>{if(currentDetail&&currentDetail.index<39)showDetail(currentLevel+'-'+(currentDetail.index+2))};window.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentLevel)document.getElementById('g200Back').click()});refresh();showLevel(null);
 });
 </script>
 </body>

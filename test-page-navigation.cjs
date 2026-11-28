@@ -23,7 +23,7 @@ assert.equal($('#dashboard .ww-page-nav'),null,'No redundant Back / Close on Hom
 for(const id of ['topics','study','quiz','settings']){
  assert.equal(doc.querySelectorAll('#'+id+' > .ww-page-nav').length,1,'Exactly one contextual navigation bar in '+id);
  assert($('#'+id+' .ww-page-nav-back'),'Back exists in '+id);
- assert.equal(doc.querySelectorAll('#'+id+' .ww-page-nav-close').length,0,'No duplicate Close on main '+id);
+ assert.equal(doc.querySelectorAll('#'+id+' .ww-page-nav-close').length,1,'One contextual Close on main '+id);
  assert($('#'+id+' .ww-page-nav-tools'),'Annotation tool integrated in '+id);
 }
 assert.equal($('#quiz .ww-page-nav-label').textContent,'Quiz','Quiz title replaces generic WortWeg title');

@@ -12,3 +12,5 @@ html[data-theme=dark] .hero{background:linear-gradient(120deg,#1b2b3d 45%,#24485
 .course-filter.selected{background:var(--primary);color:var(--panel);border-color:var(--primary)}
 .course-filter:not(.selected):hover{border-color:var(--primary2);color:var(--primary2)}
 @media(max-width:700px){.course-filters{display:flex;overflow-x:auto;flex-wrap:nowrap;padding-bottom:8px;scrollbar-width:thin}.course-filter{flex:0 0 auto;padding:9px 14px}.section-head{align-items:start}.section-head .muted{font-size:11px;text-align:right}}
+
+#topicView [hidden]{display:none!important}#sentenceLevelBack{margin:0 0 12px}

@@ -6,7 +6,7 @@ const lessons=source.lessons;
 const TOTAL_EXERCISES=lessons.reduce((n,l)=>n+l.items.length,0);
 lessons.forEach((lesson,i)=>{if(!lesson.section){lesson.section='English Tenses';lesson.level='Tenses';}lesson.sequence=i+1;});
 const levels=['All','Tenses','A1','A2','B1','B2','C1','C2'];
-let activeLevel='All';
+let activeLevel='All',levelChosen=false;
 const byId=id=>document.getElementById(id);
 const els={};
 for(const id of ['topicView','practiceView','lessonGrid','courseFilters','courseHeading','courseCount','totalAvailable','totalRing','totalSolved','overallPercent','resumeButton','allTopics','lessonCounter','lessonScore','linearFill','topicBadge','currentLevel','practiceTitle','englishPrompt','answerZone','wordBank','undoButton','resetButton','checkButton','showAnswerButton','feedback','previousButton','nextButton','verbOne','verbTwo','verbThree','verbEnglish','grammarSubtitle','grammarExplanation','grammarFormula','hintButton','hintText','themeToggle'])els[id]=byId(id);
@@ -35,13 +35,14 @@ function updateOverview(){
  els.totalRing.style.setProperty('--percent',percent+'%');
 }
 function renderTopics(){
+ byId('sentenceLevelBack').hidden=!levelChosen;els.topicView.querySelector('.hero').hidden=levelChosen;els.topicView.querySelector('.study-note').hidden=levelChosen;els.courseFilters.hidden=levelChosen;els.lessonGrid.hidden=!levelChosen;
  updateOverview();els.lessonGrid.replaceChildren();
  els.courseFilters.replaceChildren();
  const available=lessons.filter(x=>activeLevel==='All'||(activeLevel==='Tenses'?x.section==='English Tenses':x.level===activeLevel));
  for(const lv of levels){
   const count=lessons.filter(x=>lv==='All'||(lv==='Tenses'?x.section==='English Tenses':x.level===lv)).length;
   const tab=add('button','course-filter'+(activeLevel===lv?' selected':''),lv+' · '+count);tab.type='button';tab.setAttribute('aria-pressed',String(activeLevel===lv));
-  tab.addEventListener('click',()=>{activeLevel=lv;renderTopics();});els.courseFilters.append(tab);
+  tab.addEventListener('click',()=>{activeLevel=lv;levelChosen=true;renderTopics();window.scrollTo({top:0,behavior:'auto'});});els.courseFilters.append(tab);
  }
  els.courseHeading.textContent=activeLevel==='All'?'36 sentence-building topics':activeLevel==='Tenses'?'12 tense comparisons':activeLevel+' grammar sentence topics';
  els.courseCount.textContent=available.length+' topics · '+available.reduce((n,l)=>n+l.items.length,0)+' exercises';
@@ -97,7 +98,7 @@ function chooseExercise(n){
 }
 function openLesson(id,start){
  const target=lessons.find(item=>item.id===id);if(!target)return;
- lesson=target;
+ lesson=target;if(!levelChosen){activeLevel=target.level;levelChosen=true;}
  els.topicView.hidden=true;els.practiceView.hidden=false;
  chooseExercise(Number.isInteger(start)?start:0);
 }
@@ -233,7 +234,7 @@ els.nextButton.addEventListener('click',()=>{
   showTopics();
  }else chooseExercise(index+1);
 });
-els.allTopics.addEventListener('click',showTopics);
+els.allTopics.addEventListener('click',showTopics);byId('sentenceLevelBack').addEventListener('click',()=>{levelChosen=false;activeLevel='All';renderTopics();window.scrollTo({top:0,behavior:'auto'});});
 els.hintButton.addEventListener('click',()=>{const hidden=!els.hintText.hidden;els.hintText.hidden=hidden;els.hintButton.textContent=hidden?'Show word-order hint':'Hide word-order hint';});
 els.resumeButton.addEventListener('click',()=>{
  const last=storage.last;

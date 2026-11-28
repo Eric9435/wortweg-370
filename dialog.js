@@ -66,7 +66,7 @@ function highlight(node,text,words){const terms=[...new Set(words.map(w=>wordFor
  let pos=0;for(const match of text.matchAll(regex)){const start=match.index+match[1].length;if(start<pos)continue;node.append(document.createTextNode(text.slice(pos,start)));node.append(make('mark','',text.slice(start,start+match[2].length)));pos=start+match[2].length;}node.append(document.createTextNode(text.slice(pos)));
 }
 let dialogView='levels';
-function setDialogView(view){dialogView=view;const root=$('dialogApp');root.dataset.view=view;$('dialogNavBack').hidden=view==='levels';$('dialogNavBack').textContent=view==='reader'?'‹ Dialogues':'‹ Levels';window.scrollTo?.(0,0);}
+function setDialogView(view){dialogView=view;const root=$('dialogApp');root.dataset.view=view;$('dialogCurrentLevel').textContent=view==='levels'?'A1–C2':state.level;$('dialogSubtitle').textContent=view==='levels'?'Choose your German dialogue level.':'German conversations and practice from your actual '+state.level+' word list.';$('dialogNavBack').hidden=view==='levels';$('dialogNavBack').textContent=view==='reader'?'‹ Dialogues':'‹ Levels';window.scrollTo?.(0,0);}
 function getCurrentList(){return state.mode==='situations'?state.scenes:state.entries;}
 function refreshCount(){$('dialogCompleted').textContent=Object.keys(state.done).filter(k=>state.done[k]).length.toLocaleString('en-US');}
 function filter(){const q=norm($('dialogSearch').value),only=$('dialogIncomplete').checked;

@@ -222,6 +222,13 @@ async function dialog(browser,width){
   check('Dialog level controls @'+width,labels.filter(l=>/^(A1|A2|B1|B2|C1|C2)$/.test(l)).length===6,labels.join(','));
   await inspect(p,'Dialog @'+width);
   await screenshot(p,'dialog-'+width);
+  await p.waitForFunction(()=>window.WortWegDialog?.getState().wordCount>0,{timeout:15000});
+  await p.click('.dialog-levels [data-level="B1"]');
+  check('Dialog B1 is a separate screen @'+width,await p.$eval('#dialogApp',e=>e.dataset.view==='list')&&await p.$eval('.dialog-levels',e=>getComputedStyle(e).display==='none'));
+  await p.click('.dialog-list button.dialog-item');
+  check('Dialog reader replaces list @'+width,await p.$eval('#dialogApp',e=>e.dataset.view==='reader')&&await p.$eval('.dialog-sidebar',e=>getComputedStyle(e).display==='none'));
+  await p.click('#dialogNavBack');check('Dialog back returns to B1 list @'+width,await p.$eval('#dialogApp',e=>e.dataset.view==='list'));
+  await p.click('#dialogNavBack');check('Dialog back returns to level chooser @'+width,await p.$eval('#dialogApp',e=>e.dataset.view==='levels'));
  }catch(e){check('Dialog interface @'+width,false,String(e).slice(0,270))}finally{await p.close()}
 }
 async function home(browser,width){

@@ -28,6 +28,7 @@ for(const asset of ['special-vocabulary.js','special-vocabulary.css']){
 }
 api.open();
 assert.ok($('ww-special-vocab').classList.contains('active'),'Screen navigates correctly');
+assert.equal($('ww-special-categories').hidden,false,'Category chooser opens first');assert.equal($('ww-special-list').hidden,true,'Words not stacked beneath chooser');$('ww-special-categories').querySelector('[data-category="all"]').click();assert.equal($('ww-special-categories').hidden,true,'Choosing a category replaces chooser');
 assert.equal($('ww-special-list').querySelectorAll('.ww-special-card').length,1,
  'Window-by-window view renders exactly one word');
 assert.ok($('ww-special-list').textContent.includes('WINDOW BY WINDOW'));
@@ -45,7 +46,7 @@ assert.ok($('ww-special-pagination').textContent.includes('Word 2 of 347'));
 $('ww-special-pagination').querySelectorAll('button')[0].click();
 assert.equal($('ww-special-list').querySelector('.ww-special-word strong').textContent,firstWord,
  'Previous returns to the first vocabulary window');
-const setCategory=id=>$('ww-special-categories').querySelector('[data-category="'+id+'"]').click();
+const setCategory=id=>{api.back();$('ww-special-categories').querySelector('[data-category="'+id+'"]').click();};
 function search(value){const input=$('ww-special-search');input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}))}
 setCategory('conjunctions');search('deshalb');
 assert.equal($('ww-special-list').querySelectorAll('.ww-special-card').length,1,'Search filters selected category');
@@ -53,7 +54,7 @@ assert.ok($('ww-special-list').textContent.includes('အဲ့ဒါကြော
 w.document.querySelector('#ww-special-list .ww-special-sound').click();
 assert.equal(spoken,'deshalb','German pronunciation supported');
 $('ww-special-practice').click();
-assert.ok(!$('ww-special-quiz').hidden,'MCQ practice opens');
+assert.ok(!$('ww-special-quiz').hidden,'MCQ practice opens');assert.ok($('ww-special-list').hidden,'Quiz replaces word view');
 assert.ok($('ww-special-quiz').textContent.includes('deshalb'));
 const correct=[...w.document.querySelectorAll('.ww-special-option')].find(b=>b.textContent==="therefore / that's why");
 assert.ok(correct,'Correct English meaning appears');
