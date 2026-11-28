@@ -80,3 +80,18 @@
 #ww-curriculum[data-ww-level-view="words"] .ww-cl-head > div{display:none}
 
 #ww-curriculum[data-ww-level-view="words"] .ww-level-detail-heading > button{display:none!important}
+
+/* V123: the selected level contains only its heading and all vocabulary rows. */
+#bank[data-ww-bank-view="words"] .ww-bank-content > h3[hidden],
+#bank[data-ww-bank-view="words"] .ww-bank-content > .form-grid[hidden],
+#bank[data-ww-bank-view="words"] .ww-bank-content > .spread[hidden]{display:none!important}
+#bank[data-ww-bank-view="words"] .ww-bank-content{padding-top:0!important}
+#bank[data-ww-bank-view="words"] #wordList{margin-top:0!important}
+#bank .ww-level-detail-heading{margin:0 0 10px}
+#bank .ww-level-detail-heading h2{font-size:19px}
+#bank .ww-bank-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}
+#bank .ww-bank-source{font-size:13px;color:var(--txt,#18263e);text-decoration:underline}
+#bank .ww-bank-tools .ww-atlas-bank-launch{margin:0!important}
+@supports(content-visibility:auto){
+ #bank #wordList .ww-bank-entry{content-visibility:auto;contain-intrinsic-size:auto 110px}
+}

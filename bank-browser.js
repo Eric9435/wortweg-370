@@ -1,5 +1,4 @@
-/* WortWeg 370 · complete CEFR Word Bank browser (no 70-entry display cap).
-   Small pages and lazy continuous scrolling keep 10,876 entries usable on phones. */
+/* WortWeg 370 · one complete continuous list per selected CEFR level. */
 (()=>{
  'use strict';
  const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css';document.head.append(stylesheet);
@@ -18,61 +17,36 @@
  const goetheMatches=words.filter(w=>goethePage(w));
  const goetheUnique=new Set(goetheMatches.map(w=>goetheNorm(w.de))).size;
  const fmt=n=>Number(n).toLocaleString('en-US');
- const state={mode:'100',page:1,loaded:0,matches:[],batch:160};
- const make=(tag,cls,label)=>{
-  const el=document.createElement(tag);
-  if(cls)el.className=cls;
-  if(label!==undefined)el.textContent=label;
-  return el;
- };
+ const state={matches:[],level:'ALL',exam:'all',searchView:false};
+ const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
  const button=(label,fn)=>{const b=make('button','ww-bank-btn',label);b.type='button';b.addEventListener('click',fn);return b;};
- const toolbar=make('div','ww-bank-toolbar');toolbar.id='ww-bank-toolbar';
- const label=make('label','ww-bank-size','Display');
- const size=make('select');size.id='ww-bank-page-size';size.setAttribute('aria-label','Word Bank display mode');
- for(const [value,caption] of [['100','100 per page'],['250','250 per page'],['500','500 per page'],['continuous','All words · continuous scroll']]){
-  const option=make('option','',caption);option.value=value;size.append(option);
+ const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
+ chooser.append(make('h2','','Choose vocabulary level'));
+ const grid=make('div','ww-level-grid');
+ const options=[['A1','Foundation'],['A2','Everyday German'],['B1','Independent'],['B2','Upper intermediate'],['C1','Advanced'],['C2','Mastery'],['ALL','All vocabulary']];
+ for(const [lv,title] of options){
+  const count=lv==='ALL'?words.length:words.filter(w=>w.level===lv).length;
+  const b=button('',()=>openLevel(lv));b.classList.add('ww-level-card');b.dataset.level=lv;
+  b.append(make('strong','',lv==='ALL'?'All levels':lv),make('span','',title),make('small','',fmt(count)+' entries'));grid.append(b);
  }
- size.value=state.mode;label.append(size);toolbar.append(label);
- const examLabel=make('label','ww-bank-size','Exam vocabulary');
- const examFilter=make('select');examFilter.id='ww-bank-goethe-filter';examFilter.setAttribute('aria-label','Goethe B1 vocabulary filter');
- for(const [value,caption] of [['all','All vocabulary'],['official','Goethe B1 · official matches'],['other','Other / not verified']]){
-  const option=make('option','',caption);option.value=value;examFilter.append(option);
- }
- examLabel.append(examFilter);toolbar.append(examLabel);
- const examPanel=make('details','ww-goethe-bank-summary');examPanel.setAttribute('aria-label','Goethe B1 vocabulary coverage');
- const examHeader=make('summary','ww-goethe-bank-header');
- const examTitle=make('strong','ww-goethe-bank-title','Goethe B1 · Official Wortliste');
- const examCount=make('div','ww-goethe-bank-count',fmt(goetheMatches.length)+' matched records · '+fmt(goetheUnique)+' unique entries');
- const examLegend=make('p','ww-goethe-bank-note','Orange label = existing WortWeg entry matched to an official PDF headword. All A1–C2 levels are included. Unmarked words may still be useful or appear in the official list; matching is conservative.');
- const examSource=make('a','ww-goethe-bank-source','Official PDF ↗');examSource.href='https://www.goethe.de/pro/relaunch/prf/id/Goethe-Zertifikat_B1_Wortliste.pdf';examSource.target='_blank';examSource.rel='noopener noreferrer';
- const studioLink=make('a','ww-goethe-bank-source','Full B1 Studio · import missing words / practise ↗');studioLink.href='./goethe-vocabulary-studio.html';examHeader.append(examTitle,examCount);examPanel.append(examHeader,examLegend,examSource,studioLink);
- const examStyle=make('style');examStyle.textContent='.ww-goethe-bank-summary{padding:14px 16px;margin:12px 0;border:1px solid #d97706;border-inline-start:4px solid #d97706;border-radius:12px;background:#fff7ed;color:#78350f;display:grid;gap:6px}.ww-goethe-bank-title{font-size:15px}.ww-goethe-bank-count{font-weight:700;font-variant-numeric:tabular-nums}.ww-goethe-bank-note{font-size:12px;line-height:1.55;margin:0;color:#78350f}.ww-goethe-bank-source{color:#92400e;font-size:13px;font-weight:650;text-decoration:underline}.ww-goethe-official{border-inline-start:3px solid #d97706!important}.ww-goethe-badge{display:inline-block;margin:4px 0 0 6px;padding:3px 7px;border-radius:6px;background:#ffedd5;color:#7c2d12;border:1px solid #fdba74;font-size:11px;font-weight:700;line-height:1.3;vertical-align:middle;white-space:normal}';document.head.append(examStyle);
- examFilter.addEventListener('change',()=>render(true));
- const goetheDirect=new URLSearchParams(window.location.search).get('goethe')==='b1';
- if(goetheDirect){examFilter.value='official';level.value='ALL';search.value='';}
- const primary=make('nav','ww-bank-pager');primary.setAttribute('aria-label','Word Bank pages');
- const first=button('« First',()=>go(1)),prev=button('‹ Previous',()=>go(state.page-1)),
-  next=button('Next ›',()=>go(state.page+1)),last=button('Last »',()=>go(pages()));
- const where=make('span','ww-bank-page-label');where.setAttribute('aria-live','polite');
- const pageLabel=make('label','ww-bank-jump','Page');
- const jump=make('input');jump.id='ww-bank-page';jump.type='number';jump.min='1';
- jump.setAttribute('aria-label','Go to Word Bank page');jump.inputMode='numeric';pageLabel.append(jump);
- primary.append(first,prev,where,pageLabel,next,last);toolbar.append(primary);
- toolbar.prepend(examLabel);counter.closest('.spread')?.after(toolbar,examPanel);
- const footer=make('div','ww-bank-bottom');footer.id='ww-bank-bottom';
- const footerPrev=button('‹ Previous page',()=>go(state.page-1));
- const footerInfo=make('span','ww-bank-footer-count');footerInfo.setAttribute('aria-live','polite');
- const footerNext=button('Next page ›',()=>go(state.page+1));
- footer.append(footerPrev,footerInfo,footerNext);
- const more=button('Load more words ↓',loadMore);more.id='ww-bank-more';more.classList.add('ww-bank-more');
- list.after(footer,more);
- counter.setAttribute('role','status');counter.setAttribute('aria-live','polite');
- function pages(){return Math.max(1,Math.ceil(state.matches.length/Number(state.mode||100)));}
- function go(page){if(state.mode==='continuous')return;state.page=Math.max(1,Math.min(pages(),page));paint();window.scrollTo?.(0,0);}
- jump.addEventListener('change',()=>{
-  const n=Number(jump.value);if(Number.isSafeInteger(n))go(n);else jump.value=String(state.page);
- });
- size.addEventListener('change',()=>{state.mode=size.value;state.page=1;state.loaded=0;paint();});
+ const official=button('Goethe B1 · official matches',()=>openLevel('ALL',true));
+ official.id='ww-bank-goethe-open';official.classList.add('ww-level-card','ww-level-wide');grid.append(official);
+ chooser.append(grid);
+ const toolbar=make('div','ww-bank-tools');toolbar.id='ww-bank-toolbar';
+ toolbar.append(button('Search vocabulary',()=>openLevel('ALL',false,true)));
+ const source=make('a','ww-bank-source','Goethe official PDF');source.href='https://www.goethe.de/pro/relaunch/prf/id/Goethe-Zertifikat_B1_Wortliste.pdf';source.target='_blank';source.rel='noopener noreferrer';
+ const studio=make('a','ww-bank-source','B1 Vocabulary Studio');studio.href='./goethe-vocabulary-studio.html';toolbar.append(source,studio);chooser.append(toolbar);
+ section.prepend(chooser);
+ const detailHeading=make('div','ww-level-detail-heading');detailHeading.id='ww-bank-detail-heading';
+ const detailBack=button('‹ All levels',()=>showLevels()),detailTitle=make('h2','','Vocabulary');
+ detailHeading.append(detailBack,detailTitle);chooser.after(detailHeading);
+ const card=list.parentElement;card.classList.add('ww-bank-content');
+ const form=search.closest('.form-grid');const spread=counter.closest('.spread');
+ // Keep legacy input IDs for integration, but remove their chrome from normal level screens.
+ if(form)form.hidden=true;if(spread)spread.hidden=true;
+ card.querySelector('h3')?.setAttribute('hidden','');
+ const searchGroup=search.parentElement;searchGroup.classList.add('ww-bank-search-group');
+ const examStyle=make('style');examStyle.textContent='.ww-goethe-badge{display:inline-block;margin:4px 0 0 6px;padding:3px 7px;border-radius:6px;background:#ffedd5;color:#7c2d12;border:1px solid #fdba74;font-size:11px;font-weight:700;line-height:1.3;vertical-align:middle;white-space:normal}.ww-goethe-official{border-inline-start:3px solid #d97706!important}';document.head.append(examStyle);
  function play(word){
   if(window.WortWegAudio?.speak){window.WortWegAudio.speak(word);return;}
   if(typeof window.SpeechSynthesisUtterance==='function'&&window.speechSynthesis){
@@ -97,98 +71,34 @@
   sound.setAttribute('aria-label','Hear pronunciation of '+String(w.de||''));
   item.append(info,sound);return item;
  }
- function appendRows(start,end){
-  const frag=document.createDocumentFragment();
-  for(let i=start;i<end;i++)frag.append(wordRow(state.matches[i]));
-  list.append(frag);
- }
- function updateControls(){
-  const n=state.matches.length,continuous=state.mode==='continuous',pageCount=pages();
-  const start=n?(continuous?1:(state.page-1)*Number(state.mode)+1):0;
-  const end=continuous?state.loaded:Math.min(n,state.page*Number(state.mode));
-  counter.textContent=fmt(n)+' of '+fmt(words.length)+' Word Bank entries match · '+(continuous?'loaded '+fmt(end)+' / '+fmt(n):'showing '+fmt(start)+'–'+fmt(end));
-  where.textContent='Page '+fmt(state.page)+' of '+fmt(pageCount);
-  jump.value=String(state.page);jump.max=String(pageCount);
-  primary.hidden=continuous;pageLabel.hidden=continuous;
-  footerPrev.hidden=continuous;footerNext.hidden=continuous;
-  footerInfo.textContent=continuous?fmt(state.loaded)+' / '+fmt(n)+' loaded':'Page '+fmt(state.page)+' / '+fmt(pageCount);
-  first.disabled=prev.disabled=footerPrev.disabled=state.page<=1;
-  next.disabled=last.disabled=footerNext.disabled=state.page>=pageCount;
-  more.hidden=!continuous||state.loaded>=n;
-  if(continuous&&state.loaded<n)more.textContent='Load next '+fmt(Math.min(state.batch,n-state.loaded))+' words ↓';
-  if(!n)list.append(make('p','ww-bank-empty','No matching words. Try another search or CEFR level.'));
- }
- // Load only in response to a scroll event or the explicit button.
- // Re-observing a still-visible footer after every append caused repeated loads.
- let scrollFrame=0;
- window.addEventListener('scroll',()=>{
-  if(state.mode!=='continuous'||more.hidden||scrollFrame||!section.getClientRects().length)return;
-  scrollFrame=window.requestAnimationFrame(()=>{
-   scrollFrame=0;
-   if(state.mode!=='continuous'||more.hidden||!section.getClientRects().length)return;
-   const rect=more.getBoundingClientRect();
-   if(rect.height>0&&rect.top<=window.innerHeight+200&&rect.bottom>=0)loadMore();
-  });
- },{capture:true,passive:true});
- function loadMore(){
-  if(state.mode!=='continuous'||state.loaded>=state.matches.length)return;
-  const end=Math.min(state.matches.length,state.loaded+state.batch);
-  appendRows(state.loaded,end);state.loaded=end;updateControls();
- }
- function paint(){
-  if(scrollFrame){window.cancelAnimationFrame(scrollFrame);scrollFrame=0;}
+ function render(){
+  const q=search.value.trim().toLocaleLowerCase();
+  state.matches=words.filter(w=>(state.level==='ALL'||w.level===state.level)&&(state.exam!=='official'||!!goethePage(w))&&(!q||[w.de,w.en,w.mm,w.my].some(t=>String(t||'').toLocaleLowerCase().includes(q))));
   list.replaceChildren();
-  if(state.mode==='continuous'){
-   state.loaded=0;
-   if(state.matches.length)loadMore();else updateControls();
-  }else{
-   state.page=Math.max(1,Math.min(pages(),state.page));
-   const start=(state.page-1)*Number(state.mode);
-   appendRows(start,Math.min(state.matches.length,start+Number(state.mode)));
-   updateControls();
-  }
+  if(section.dataset.wwBankView!=='words')return;
+  const frag=document.createDocumentFragment();
+  for(const w of state.matches)frag.append(wordRow(w));
+  if(!state.matches.length)frag.append(make('p','ww-bank-empty','No matching words.'));
+  list.append(frag);
+  counter.textContent=fmt(state.matches.length)+' entries';
+  detailTitle.textContent=(state.searchView?'Search vocabulary':state.exam==='official'?'Goethe B1 vocabulary':state.level==='ALL'?'All vocabulary':state.level+' vocabulary')+' · '+fmt(state.matches.length);
  }
- function render(reset=false){
-  if(reset){state.page=1;state.loaded=0;}
-  const q=search.value.trim().toLocaleLowerCase(),l=level.value;
-  state.matches=words.filter(w=>(l==='ALL'||w.level===l)&&(examFilter.value==='all'||(examFilter.value==='official'?!!goethePage(w):!goethePage(w)))&&(!q||[w.de,w.en,w.mm,w.my].some(t=>String(t||'').toLocaleLowerCase().includes(q))));
-  paint();
- }
- // The legacy handlers still call showBank on navigation; showBank delegates
- // to this renderer. Re-bind filter changes to avoid the original 70-word cap.
- search.oninput=()=>render(true);
- // The level chooser and the selected word list are distinct app screens.
- const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
- chooser.append(make('h2','','Choose vocabulary level'),make('p','muted','Open a level to browse only its words.'));
- const grid=make('div','ww-level-grid');
- const options=[['A1','Foundation'],['A2','Everyday German'],['B1','Independent'],['B2','Upper intermediate'],['C1','Advanced'],['C2','Mastery'],['ALL','All vocabulary']];
- for(const [lv,title] of options){
-  const count=lv==='ALL'?words.length:words.filter(w=>w.level===lv).length;
-  const b=button('',()=>openLevel(lv));b.classList.add('ww-level-card');b.dataset.level=lv;
-  b.append(make('strong','',lv==='ALL'?'All levels':lv),make('span','',title),make('small','',fmt(count)+' entries'));grid.append(b);
- }
- const official=button('Goethe B1 · official matches',()=>{examFilter.value='official';openLevel('ALL',true)});
- official.classList.add('ww-level-card','ww-level-wide');grid.append(official);chooser.append(grid);
- section.prepend(chooser);
- const detailHeading=make('div','ww-level-detail-heading');detailHeading.id='ww-bank-detail-heading';
- const detailBack=button('‹ All levels',()=>showLevels());const detailTitle=make('h2','','Vocabulary');
- detailHeading.append(detailBack,detailTitle);chooser.after(detailHeading);
  function showLevels(resetScroll=true){
   section.dataset.wwBankView='levels';chooser.hidden=false;detailHeading.hidden=true;
+  list.replaceChildren();state.matches=[];search.value='';state.searchView=false;
+  if(form)form.hidden=true;
   if(resetScroll){window.scrollTo?.(0,0);window.WortWegPageNavigation?.refresh?.();}
  }
- function openLevel(lv,keepExam=false){
-  level.value=lv;if(!keepExam)examFilter.value='all';search.value='';
+ function openLevel(lv,officialOnly=false,searchView=false){
+  if(!options.some(x=>x[0]===lv))lv='ALL';
+  state.level=lv;state.exam=officialOnly?'official':'all';state.searchView=searchView;
+  level.value=lv;search.value='';
   section.dataset.wwBankView='words';chooser.hidden=true;detailHeading.hidden=false;
-  detailTitle.textContent=examFilter.value==='official'?'Goethe B1 vocabulary':(lv==='ALL'?'All vocabulary':lv+' vocabulary');
-  render(true);window.scrollTo?.(0,0);window.WortWegPageNavigation?.refresh?.();
+  if(form)form.hidden=!searchView;
+  render();window.scrollTo?.(0,0);window.WortWegPageNavigation?.refresh?.();
  }
- level.onchange=()=>openLevel(level.value,true);
- if(goetheDirect)openLevel('ALL',true);else showLevels(false);
- window.WortWegBank={render:()=>render(),openLevel,showLevels,back:()=>{if(section.dataset.wwBankView!=='words')return false;showLevels();return true;},getView:()=>section.dataset.wwBankView,getSummary:()=>({total:words.length,matches:state.matches.length,
-  page:state.page,pages:state.mode==='continuous'?null:pages(),shown:state.mode==='continuous'?state.loaded:
-   Math.max(0,Math.min(Number(state.mode),state.matches.length-(state.page-1)*Number(state.mode))),
-  mode:state.mode,goetheFilter:examFilter.value,goetheMatched:goetheMatches.length,goetheUnique}),getGoetheSummary:()=>({matchedRecords:goetheMatches.length,uniqueEntries:goetheUnique,totalRecords:words.length}),getGoethePage:goethePage};
- render();
- if(goetheDirect&&window.WortWeg?.navigate)window.WortWeg.navigate('bank');
+ search.oninput=render;level.onchange=()=>openLevel(level.value);
+ window.WortWegBank={render,openLevel,showLevels,back:()=>{if(section.dataset.wwBankView!=='words')return false;showLevels();return true;},getView:()=>section.dataset.wwBankView,getSummary:()=>({total:words.length,matches:state.matches.length,shown:state.matches.length,page:1,pages:null,mode:'continuous',goetheFilter:state.exam,goetheMatched:goetheMatches.length,goetheUnique}),getGoetheSummary:()=>({matchedRecords:goetheMatches.length,uniqueEntries:goetheUnique,totalRecords:words.length}),getGoethePage:goethePage};
+ showLevels(false);
+ if(new URLSearchParams(window.location.search).get('goethe')==='b1'){openLevel('ALL',true);window.WortWeg?.navigate?.('bank');}
 })();
