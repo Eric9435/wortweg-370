@@ -47,6 +47,8 @@
  examPanel.append(examTitle,examCount,examLegend,examSource);
  const examStyle=make('style');examStyle.textContent='.ww-goethe-bank-summary{padding:14px 16px;margin:12px 0;border:1px solid #d97706;border-inline-start:4px solid #d97706;border-radius:12px;background:#fff7ed;color:#78350f;display:grid;gap:6px}.ww-goethe-bank-title{font-size:15px}.ww-goethe-bank-count{font-weight:700;font-variant-numeric:tabular-nums}.ww-goethe-bank-note{font-size:12px;line-height:1.55;margin:0;color:#78350f}.ww-goethe-bank-source{color:#92400e;font-size:13px;font-weight:650;text-decoration:underline}.ww-goethe-official{border-inline-start:3px solid #d97706!important}.ww-goethe-badge{display:inline-block;margin:4px 0 0 6px;padding:3px 7px;border-radius:6px;background:#ffedd5;color:#7c2d12;border:1px solid #fdba74;font-size:11px;font-weight:700;line-height:1.3;vertical-align:middle;white-space:normal}';document.head.append(examStyle);
  examFilter.addEventListener('change',()=>render(true));
+ const goetheDirect=new URLSearchParams(window.location.search).get('goethe')==='b1';
+ if(goetheDirect){examFilter.value='official';level.value='ALL';search.value='';}
  const primary=make('nav','ww-bank-pager');primary.setAttribute('aria-label','Word Bank pages');
  const first=button('« First',()=>go(1)),prev=button('‹ Previous',()=>go(state.page-1)),
   next=button('Next ›',()=>go(state.page+1)),last=button('Last »',()=>go(pages()));
@@ -156,4 +158,5 @@
    Math.min(state.matches.length,state.page*Number(state.mode)-(state.page-1)*Number(state.mode)),
   mode:state.mode,goetheFilter:examFilter.value,goetheMatched:goetheMatches.length,goetheUnique}),getGoetheSummary:()=>({matchedRecords:goetheMatches.length,uniqueEntries:goetheUnique,totalRecords:words.length}),getGoethePage:goethePage};
  render();
+ if(goetheDirect&&window.WortWeg?.navigate)window.WortWeg.navigate('bank');
 })();
