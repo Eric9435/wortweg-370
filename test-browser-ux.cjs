@@ -68,7 +68,8 @@ async function goethe(browser,width){
   check('Goethe level choices @'+width,await p.$$eval('.levelcard',xs=>xs.length)===6);
   await inspect(p,'Goethe landing @'+width);
   await screenshot(p,'goethe-'+width);
-  await p.click('[data-act="level"][data-level="A1"]');
+  await p.click('.levelcard[data-level="A1"]');
+  await p.waitForSelector('.goethe-module-card',{timeout:10000});
   check('Goethe A1 seven-module screen @'+width,await p.$eval('.goethe-module-card',xs=>xs.length)===7);
   await p.click('[data-act="tab"][data-tab="topics"]');
   check('Goethe topic screen replaces module menu @'+width,await p.$eval('.goethe-module-card',xs=>xs.length)===0);
