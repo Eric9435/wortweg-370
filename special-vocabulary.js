@@ -12,6 +12,7 @@ const page=mk('section','section ww-special-page');page.id='ww-special-vocab';
 page.setAttribute('aria-label','Special Vocabulary learning collection');
 const main=document.querySelector('main');if(!main)return;main.append(page);
 page.innerHTML='<div class="ww-special-head"><button class="ww-special-back" type="button">‹ Main menu</button><div class="ww-special-heading"><div><p class="ww-special-eyebrow">WORTWEG 370 · VOCABULARY LIBRARY</p><h2>Special Vocabulary</h2><p>Six essential German language categories · Deutsch / English / မြန်မာ</p></div><div class="ww-special-meter" aria-live="polite"><strong id="ww-special-learned">0</strong><span id="ww-special-outof">learned</span></div></div></div><div class="ww-special-categories" id="ww-special-categories" role="group" aria-label="Vocabulary categories"></div><div class="ww-special-toolbar"><label class="ww-special-search-label" for="ww-special-search">Search this collection</label><input type="search" id="ww-special-search" placeholder="German, English or မြန်မာ…" autocomplete="off"><div class="ww-special-tools"><label class="ww-special-filter-label" for="ww-special-filter">Show</label><select id="ww-special-filter"><option value="all">All entries</option><option value="unlearned">Not learned</option><option value="learned">Learned</option><option value="mistakes">Needs review</option></select><button type="button" class="ww-special-btn" id="ww-special-review">Review mistakes</button><button type="button" class="ww-special-btn ww-special-primary" id="ww-special-practice">Practice quiz</button></div></div><div id="ww-special-state" class="ww-special-summary" aria-live="polite"></div><div id="ww-special-list" class="ww-special-list"></div><div id="ww-special-pagination" class="ww-special-pagination"></div><div id="ww-special-quiz" class="ww-special-quiz" hidden></div>';
+let categoryChosen=false;
 let active='all',profile=(window.WortWegAccountSnapshot?.uid||'guest'),viewPage=0,mode='words',questions=[],qIndex=0,picked=-1,answered=false,sessionCorrect=0;
 let progress={learned:{},mistakes:{}};
 const key=()=> 'wortweg370-special-vocabulary-v1:'+profile;
@@ -21,6 +22,7 @@ function activeCategory(id){return CATEGORIES.find(c=>c.id===id)}
 function list(){const source=active==='all'?all:activeCategory(active).words;const term=$('ww-special-search').value.trim().toLocaleLowerCase();const filter=$('ww-special-filter').value;return source.filter(w=>(!term||[w.de,w.en,w.my].some(s=>s.toLocaleLowerCase().includes(term)))&&(filter==='all'||(filter==='learned'&&progress.learned[w.id])||(filter==='unlearned'&&!progress.learned[w.id])||(filter==='mistakes'&&progress.mistakes[w.id]>0)))}
 function navigate(id){if(window.WortWeg?.navigate)window.WortWeg.navigate(id);else document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo?.(0,0);}
 function speak(text){if(window.WortWegAudio?.speak){try{window.WortWegAudio.speak(text);return}catch{}}if('speechSynthesis'in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';u.rate=.85;window.speechSynthesis.speak(u)}}
+const categoryBack=mk('button','ww-special-btn','‹ All categories');categoryBack.type='button';categoryBack.hidden=true;categoryBack.onclick=()=>{categoryChosen=false;mode='words';render();window.scrollTo?.(0,0)};page.querySelector('.ww-special-categories').before(categoryBack);
 function renderCategories(){
  const bar=$('ww-special-categories');bar.replaceChildren();
  for(const c of [{id:'all',title:'All categories',subtitle:'Combined',words:all},...CATEGORIES]){
@@ -28,7 +30,7 @@ function renderCategories(){
   const b=mk('button','ww-special-category');b.type='button';b.dataset.category=c.id;
   b.classList.toggle('selected',active===c.id);b.setAttribute('aria-pressed',String(active===c.id));
   const title=mk('strong','',c.title),count=mk('span','',n+' / '+c.words.length);
-  b.append(title,count);b.addEventListener('click',()=>{active=c.id;viewPage=0;mode='words';render()});bar.append(b);
+  b.append(title,count);b.addEventListener('click',()=>{active=c.id;categoryChosen=true;viewPage=0;mode='words';render();window.scrollTo?.(0,0)});bar.append(b);
  }
 }
 function updateSummary(){
@@ -79,7 +81,7 @@ function renderWords(){
   const updated=viewPage+delta;
   if(updated<0||updated>=arr.length)return;
   viewPage=updated;renderWords();
-  container.scrollIntoView?.({behavior:'smooth',block:'start'});
+  window.scrollTo?.(0,0);
  };
  prev.onclick=()=>move(-1);
  next.onclick=()=>move(1);
@@ -94,7 +96,7 @@ function beginQuiz(review){
   return {...w,options:shuffled(candidates)};
  });qIndex=0;picked=-1;answered=false;sessionCorrect=0;mode='quiz';
  $('ww-special-list').hidden=true;$('ww-special-pagination').hidden=true;$('ww-special-quiz').hidden=false;
- renderQuiz();window.scrollTo?.(0,0);
+ render();window.scrollTo?.(0,0);
 }
 function renderQuiz(){
  const holder=$('ww-special-quiz');holder.replaceChildren();
@@ -115,8 +117,7 @@ function renderQuiz(){
  const exit=mk('button','ww-special-exit','Exit quiz');exit.onclick=()=>{mode='words';render()};holder.append(exit);
 }
 function render(){
- renderCategories();updateSummary();if(mode==='quiz'){renderQuiz();return}
- $('ww-special-list').hidden=false;$('ww-special-pagination').hidden=false;$('ww-special-quiz').hidden=true;renderWords();
+ renderCategories();updateSummary();$('ww-special-categories').hidden=categoryChosen;categoryBack.hidden=!categoryChosen||mode==='quiz';page.querySelector('.ww-special-toolbar').hidden=!categoryChosen||mode==='quiz';$('ww-special-state').hidden=!categoryChosen||mode==='quiz';$('ww-special-list').hidden=!categoryChosen||mode==='quiz';$('ww-special-pagination').hidden=!categoryChosen||mode==='quiz';$('ww-special-quiz').hidden=mode!=='quiz';if(mode==='quiz'){renderQuiz();return}if(categoryChosen)renderWords();
 }
 // Touch and keyboard navigation are limited to the single-word window.
 let touchStartX=null;
@@ -148,7 +149,7 @@ $('ww-special-review').onclick=()=>beginQuiz(true);
 page.querySelector('.ww-special-back').onclick=()=>{mode='words';navigate('dashboard')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page.classList.contains('active')&&mode==='quiz'){mode='words';render()}});
 window.addEventListener('wortweg:account',e=>{const next=window.WortWegAccountSnapshot?.uid||e.detail?.uid||'guest';if(next!==profile||e.detail?.syncedProgress){profile=next;load();if(mode==='quiz')mode='words';render()}});
-function open(category){if(category&&activeCategory(category))active=category;mode='words';viewPage=0;render();navigate(page.id)}
-window.WortWegSpecialVocabulary={open, getCategories:()=>CATEGORIES.map(c=>({id:c.id,title:c.title,count:c.words.length})),getLookupWords:()=>CATEGORIES.flatMap(c=>c.words.map(w=>({de:w.de,en:w.en,my:w.my,gram:w.gram,category:c.title}))),getProgress:()=>({learned:Object.keys(progress.learned).length,mistakes:Object.keys(progress.mistakes).length})};
+function open(category){categoryChosen=category==='all'||!!activeCategory(category);if(categoryChosen)active=category;mode='words';viewPage=0;render();navigate(page.id)}
+window.WortWegSpecialVocabulary={open,back:()=>{if(mode==='quiz'){mode='words';render();window.scrollTo?.(0,0);return true}if(categoryChosen){categoryBack.click();return true}return false}, getCategories:()=>CATEGORIES.map(c=>({id:c.id,title:c.title,count:c.words.length})),getLookupWords:()=>CATEGORIES.flatMap(c=>c.words.map(w=>({de:w.de,en:w.en,my:w.my,gram:w.gram,category:c.title}))),getProgress:()=>({learned:Object.keys(progress.learned).length,mistakes:Object.keys(progress.mistakes).length})};
 load();render();
 })();

@@ -65,6 +65,8 @@ function highlight(node,text,words){const terms=[...new Set(words.map(w=>wordFor
  let regex;try{regex=new RegExp('(^|[^\\p{L}\\p{N}])('+terms.map(escaped).join('|')+')(?=$|[^\\p{L}\\p{N}])','giu');}catch{node.textContent=text;return;}
  let pos=0;for(const match of text.matchAll(regex)){const start=match.index+match[1].length;if(start<pos)continue;node.append(document.createTextNode(text.slice(pos,start)));node.append(make('mark','',text.slice(start,start+match[2].length)));pos=start+match[2].length;}node.append(document.createTextNode(text.slice(pos)));
 }
+let dialogView='levels';
+function setDialogView(view){dialogView=view;const root=$('dialogApp');root.dataset.view=view;$('dialogNavBack').hidden=view==='levels';$('dialogNavBack').textContent=view==='reader'?'‹ Dialogues':'‹ Levels';window.scrollTo?.(0,0);}
 function getCurrentList(){return state.mode==='situations'?state.scenes:state.entries;}
 function refreshCount(){$('dialogCompleted').textContent=Object.keys(state.done).filter(k=>state.done[k]).length.toLocaleString('en-US');}
 function filter(){const q=norm($('dialogSearch').value),only=$('dialogIncomplete').checked;
@@ -80,7 +82,7 @@ function renderList(){const root=$('dialogList');root.replaceChildren();$('dialo
  btn.append(make('span','dialog-item-number',String(index+1).padStart(2,'0')));
  const copy=make('span','dialog-item-copy');copy.append(make('strong','',s.title),make('small','',s.desc));btn.append(copy);
  if(state.done[s.id])btn.append(make('span','dialog-done','✓'));
- btn.addEventListener('click',()=>{stopSpeech();state.selected=s;state.challengeIndex=0;renderList();renderReader();});fragment.append(btn);});
+ btn.addEventListener('click',()=>{stopSpeech();state.selected=s;state.challengeIndex=0;renderList();renderReader();setDialogView('reader');});fragment.append(btn);});
  root.append(fragment);
  if(state.filtered.length>state.limit){const more=make('button','dialog-item','Show more ('+(state.filtered.length-state.limit)+' remaining)');more.type='button';more.addEventListener('click',()=>{state.limit+=120;renderList();});root.append(more);}
 }
@@ -162,15 +164,17 @@ async function init(){const empty=$('dialogEmpty');try{
   state.collections[level]={words:state.words,scenes,entries:state.words.map(wordScene),bankCount:bank.length,curatedCount:curated.length,nounCount:nouns.length};
  }
  const requestLevel=new URL(window.location.href).searchParams.get('level');
- setLevel(['A1','A2','B1','B2','C1','C2'].includes(requestLevel)?requestLevel:'A1');
+ setLevel(['A1','A2','B1','B2','C1','C2'].includes(requestLevel)?requestLevel:'A1');setDialogView(requestLevel&&state.collections[requestLevel]?'list':'levels');
  }catch(err){empty.textContent='Could not load your WortWeg Word Bank: '+err.message+'. Please open WortWeg Home online once, then reopen Dialog.';}}
 document.querySelectorAll('.dialog-levels button').forEach(btn=>btn.addEventListener('click',()=>{
- setLevel(btn.dataset.level);
+ setLevel(btn.dataset.level);setDialogView('list');
  try{const url=new URL(window.location.href);url.searchParams.set('level',btn.dataset.level);history.replaceState(null,'',url.pathname+url.search);}catch{}
 }));
 document.querySelectorAll('.dialog-tabs button').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.mode===state.mode)return;stopSpeech();state.mode=btn.dataset.mode;state.selected=null;
  document.querySelectorAll('.dialog-tabs button').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===btn)));
  $('dialogSearch').value='';filter();}));
+$('dialogNavBack').addEventListener('click',()=>{stopSpeech();if(dialogView==='reader'){setDialogView('list');}else{setDialogView('levels');try{const u=new URL(location.href);u.searchParams.delete('level');history.replaceState(null,'',u.pathname+u.search)}catch{}}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialogView!=='levels')$('dialogNavBack').click()});
 $('dialogSearch').addEventListener('input',filter);$('dialogIncomplete').addEventListener('change',filter);
 $('dialogShowEnglish').addEventListener('change',renderReader);$('dialogShowMyanmar').addEventListener('change',renderReader);
 $('dialogRoleplay').addEventListener('change',renderReader);

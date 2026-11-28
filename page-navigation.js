@@ -17,6 +17,7 @@
    else if(routeStack[routeStack.length-1]!==id)routeStack.push(id);
    if(routeStack.length>35)routeStack=routeStack.slice(-35);
    lastRoute=id;
+   window.scrollTo?.(0,0);
  }
  function navigate(id){
    if(!id||!document.getElementById(id))id='dashboard';
@@ -61,7 +62,7 @@
    if(active?.id==='ww-topic-detail'&&document.querySelector('#ww-topic-quiz:not([hidden])')){
      if(clickExisting(document.getElementById('ww-topic-show')))return;
    }
-   if(active?.id==='ww-special-vocab'&&clickExisting(document.querySelector('#ww-special-quiz:not([hidden]) .ww-special-exit')))return;
+   if(active?.id==='ww-special-vocab'&&window.WortWegSpecialVocabulary?.back?.())return;
    trackRoute();
    const previous=routeStack[routeStack.length-2];
    navigate(previous&&previous!==active?.id?previous:'dashboard');
@@ -113,7 +114,7 @@
     tools.setAttribute('title','Annotation tools');
     tools.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 11-11a2 2 0 0 0-3-3l-11 11L4 20Z"/><path d="m14.5 6.5 3 3"/></svg>';
     tools.addEventListener('click',openAnnotation);
-    bar.append(back,label,tools);
+    bar.append(back,label,tools,close);
    }else bar.append(back,label,close);
    return bar;
  }

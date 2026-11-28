@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./quality-2026.css">
 <script defer src="./quality-2026.js"></script>
 </head><body>
-<div class="dialog-app" id="dialogApp">
+<div class="dialog-app" id="dialogApp" data-view="levels">
 <header class="dialog-header">
   <div class="dialog-headline"><a class="back-home" href="./index.html" aria-label="Back to WortWeg Home">‹ <span>Home</span></a>
     <div><div class="eyebrow">WORTWEG 370 / SPEAKING</div><h1><span id="dialogCurrentLevel">A1</span> Dialog</h1><p id="dialogSubtitle">Real conversations, built around your A1 words.</p></div>
@@ -17,6 +17,7 @@
   <div class="dialog-summary"><strong id="dialogCompleted">0</strong><span id="dialogCompletedLabel">A1 dialogues completed</span></div>
 </header>
 <main>
+  <button type="button" class="secondary-btn" id="dialogNavBack" hidden>‹ Back</button>
   <nav class="dialog-levels" aria-label="Choose German dialogue level">
     <button type="button" data-level="A1" aria-pressed="true"><span>A1</span><small>Beginner conversations</small></button>
     <button type="button" data-level="A2" aria-pressed="false"><span>A2</span><small>Everyday communication</small></button>
@@ -81,5 +82,5 @@
 <script defer src="./dialog-situations-b2.js"></script>
 <script defer src="./dialog-situations-c1.js"></script>
 <script defer src="./dialog-situations-c2.js"></script>
-<script defer src="./dialog.js"></script>
+<script defer src="./dialog.js?v=enterprise-1"></script>
 </body></html>
