@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Generate independently decodable neural Burmese speech assets from Nara Mini v1.
+Upstream model and frontend: YeeNyunn/nara-mini-v1, Apache-2.0.
+Run with the upstream requirements installed. Do not mix eSpeak into this pack.
+"""
+import argparse, hashlib, io, json, os, re, subprocess, sys, unicodedata, wave
+from pathlib import Path
+import numpy as np
+
+def load_words():
+    data=json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>',Path("index.html").read_text(encoding="utf-8"),re.S).group(1))
+    bylevel={};seen=set();ordered=[]
+    for w in data["bank"]:
+        text=unicodedata.normalize("NFC",str(w.get("mm") or w.get("my") or "").strip())
+        if not re.search(r"[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff]",text):continue
+        lv=w.get("level","ALL")
+        bylevel.setdefault(lv,[])
+        if text not in bylevel[lv]:bylevel[lv].append(text)
+        if text not in seen:seen.add(text);ordered.append(text)
+    return data,ordered,bylevel
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--model",required=True);p.add_argument("--out",required=True)
+    p.add_argument("--sample",action="store_true");p.add_argument("--part",type=int,default=0);p.add_argument("--parts",type=int,default=1)
+    args=p.parse_args()
+    root=Path(args.model).resolve();sys.path.insert(0,str(root))
+    import synthesize as nara
+    # The upstream function constructs ONNX sessions on each call.
+    # Cache sessions per model path without changing phonemization or inference.
+    original=nara.ort.InferenceSession;sessions={}
+    def cached_session(path,*pos,**kw):
+        if path not in sessions:sessions[path]=original(path,*pos,**kw)
+        return sessions[path]
+    nara.ort.InferenceSession=cached_session
+    data,ordered,bylevel=load_words()
+    selected=list(dict.fromkeys(t for level in bylevel.values() for t in level[:20])) if args.sample else ordered[args.part::args.parts]
+    out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
+    entries={};shards={};failures={}
+    def encode(text):
+        samples=np.asarray(nara.synthesize(root/"onnx"/"shoon",text,threads=2),dtype=np.float32).reshape(-1)
+        if samples.size<2400 or not np.isfinite(samples).all() or np.max(np.abs(samples))<0.0001:raise ValueError("Invalid or silent audio")
+        pcm=io.BytesIO()
+        with wave.open(pcm,"wb") as w:
+            w.setparams((1,2,24000,0,"NONE","not compressed"))
+            w.writeframes((np.clip(samples,-1,1)*32767).astype("<i2").tobytes())
+        result=subprocess.run(["lame","--silent","-b","48","-m","m","-","-"],input=pcm.getvalue(),check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=40).stdout
+        if len(result)<100 or not (result.startswith(b"ID3") or result[0]==255):raise ValueError("Invalid MP3")
+        return result
+    for i in range(0,len(selected),50):
+        texts=[];clips=[]
+        for t in selected[i:i+50]:
+            try:clip=encode(t)
+            except Exception as e:
+                failures[t]=str(e);print("WARNING:",repr(t),str(e),flush=True);continue
+            texts.append(t);clips.append(clip)
+        if clips:
+            blob=b"".join(clips);name="pack-"+hashlib.sha256(blob).hexdigest()[:20]+".bin"
+            (out/name).write_bytes(blob);shards[name]=len(blob);offset=0
+            for t,clip in zip(texts,clips):entries[t]=[name,offset,len(clip)];offset+=len(clip)
+        print(f"{min(i+50,len(selected))}/{len(selected)} processed; {len(entries)} playable; {len(failures)} failed",flush=True)
+    if not entries:raise RuntimeError("No neural clips generated")
+    manifest={"version":1,"provider":"Nara Mini v1 / Shoon (Neural)","entries":entries,"shards":shards,"wordRecords":len(data["bank"]),"uniqueTranslations":len(entries),"requestedTranslations":len(ordered),"failedTranslations":len(failures),"sample":args.sample,"levelCoverage":{k:{"playable":sum(t in entries for t in v),"total":len(v)} for k,v in bylevel.items()}}
+    (out/"manifest-v1.json").write_text(json.dumps(manifest,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+    (out/"failures-v1.json").write_text(json.dumps(failures,ensure_ascii=False),encoding="utf-8")
+    for f in ["LICENSE","NOTICE"]:
+        (out/("NARA-"+f+".txt")).write_bytes((root/f).read_bytes())
+    (out/"README.md").write_text("# WortWeg Neural Myanmar Audio\nNara Mini v1 by Nara contributors, a Kokoro-based Burmese and English speech model. https://naraaudio.app — https://huggingface.co/YeeNyunn/nara-mini-v1\nApache 2.0; see accompanying NARA-LICENSE.txt and NARA-NOTICE.txt.\nGenerated audio; pronunciation has not been manually verified for every word.\n")
+if __name__=="__main__":main()

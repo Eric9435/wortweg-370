@@ -1,0 +1,73 @@
+name: Build neural Myanmar vocabulary audio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-neural-myanmar.py'
+      - '.github/workflows/myanmar-neural.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wortweg-neural-audio
+  cancel-in-progress: false
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch neural Burmese voice
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y lame espeak-ng
+          python -m pip install huggingface_hub
+          hf download YeeNyunn/nara-mini-v1 --revision 3bb6734 --include 'onnx/shoon/*' 'frontend/**' 'synthesize.py' 'requirements.txt' 'LICENSE' 'NOTICE' --local-dir "$RUNNER_TEMP/nara"
+          python -m pip install -r "$RUNNER_TEMP/nara/requirements.txt"
+      - name: Generate A1-C2 preview
+        run: python scripts/build-neural-myanmar.py --model "$RUNNER_TEMP/nara" --out "$RUNNER_TEMP/neural" --sample
+      - name: Publish preview
+        run: bash scripts/publish-neural-myanmar.sh "$RUNNER_TEMP/neural"
+  full:
+    needs: sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch neural Burmese voice
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y lame espeak-ng
+          python -m pip install huggingface_hub
+          hf download YeeNyunn/nara-mini-v1 --revision 3bb6734 --include 'onnx/shoon/*' 'frontend/**' 'synthesize.py' 'requirements.txt' 'LICENSE' 'NOTICE' --local-dir "$RUNNER_TEMP/nara"
+          python -m pip install -r "$RUNNER_TEMP/nara/requirements.txt"
+      - name: Generate neural speech part
+        run: python scripts/build-neural-myanmar.py --model "$RUNNER_TEMP/nara" --out "$RUNNER_TEMP/neural" --part ${{ matrix.part }} --parts 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neural-part-${{ matrix.part }}
+          path: ${{ runner.temp }}/neural
+          retention-days: 3
+  publish:
+    needs: full
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: neural-part-*
+          path: neural-parts
+      - run: python3 scripts/merge-neural-myanmar.py neural-parts "$RUNNER_TEMP/neural"
+      - run: bash scripts/publish-neural-myanmar.sh "$RUNNER_TEMP/neural"

@@ -1,7 +1,7 @@
 /* WortWeg 370 · one complete continuous list per selected CEFR level. */
 (()=>{
  'use strict';
- const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css?v=128';document.head.append(stylesheet);
+ const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css?v=129';document.head.append(stylesheet);
  const $=id=>document.getElementById(id);
  const section=$('bank'),list=$('wordList'),search=$('wordSearch'),level=$('bankLevel'),counter=$('bankCount'),data=$('data');
  if(!section||!list||!search||!level||!counter||!data)return;
@@ -21,7 +21,7 @@
  const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
  const button=(label,fn)=>{const b=make('button','ww-bank-btn',label);b.type='button';b.addEventListener('click',fn);return b;};
  const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
- chooser.append(make('h2','','Choose vocabulary level'));chooser.append(make('p','muted','V128 · Full-screen vocabulary'));
+ chooser.append(make('h2','','Choose vocabulary level'));chooser.append(make('p','muted','V129 · Full-screen vocabulary'));
  const grid=make('div','ww-level-grid');
  const options=[['A1','Foundation'],['A2','Everyday German'],['B1','Independent'],['B2','Upper intermediate'],['C1','Advanced'],['C2','Mastery'],['ALL','All vocabulary']];
  for(const [lv,title] of options){
@@ -86,10 +86,10 @@
  function control(label,el){const l=make('label','',label);l.append(el);settings.append(l);return el;}
  const startAt=control('Start at word',make('input'));startAt.type='number';startAt.min='1';startAt.value='1';
  const length=control('Listen to',make('select'));for(const [v,t] of [['all','Entire level'],['5','5 words'],['30','30 words']]){const o=make('option','',t);o.value=v;length.append(o);}
- const language=control('Language',make('select'));for(const [v,t] of [['both','German → Myanmar'],['de','German only']]){const o=make('option','',t);o.value=v;language.append(o);}
+ const language=control('Language',make('select'));for(const [v,t] of [['both','German → Myanmar (Neural)'],['native','German → Myanmar (Device voice)'],['de','German only']]){const o=make('option','',t);o.value=v;language.append(o);}
  const actions=make('div','ww-bank-player-actions');
  const playBtn=button('▶ Play',()=>startPlayer()),pauseBtn=button('Pause',()=>pausePlayer()),stopBtn=button('Stop',()=>stopPlayer()),prevBtn=button('‹ Previous',()=>move(-1)),nextBtn=button('Next ›',()=>move(1));
- const downloadMy=button('↓ Myanmar offline audio',async()=>{const audio=window.WortWegAudio;if(!audio?.downloadMyanmarPack){status.textContent='Audio pack engine unavailable.';return;}downloadMy.disabled=true;const snapshot=queue.slice();try{status.textContent='Checking Myanmar audio pack…';const result=await audio.downloadMyanmarPack(snapshot.map(w=>w.mm||w.my||''),(n,total)=>{if(!player.hidden)status.textContent='Downloading Myanmar audio: '+n+' / '+total;});if(!player.hidden)status.textContent='Offline Myanmar audio ready: '+result.covered+' / '+result.total+' entries ('+result.provider+').'+(result.covered<result.total?' Some translations have no recorded audio.':'');}catch(e){if(!player.hidden)status.textContent=e.message;}finally{downloadMy.disabled=false;}});
+ const downloadMy=button('↓ Myanmar offline audio (Neural)',async()=>{const audio=window.WortWegAudio;if(!audio?.downloadMyanmarPack){status.textContent='Audio pack engine unavailable.';return;}downloadMy.disabled=true;const snapshot=queue.slice();try{status.textContent='Checking Neural Myanmar audio pack…';const result=await audio.downloadMyanmarPack(snapshot.map(w=>w.mm||w.my||''),(n,total)=>{if(!player.hidden)status.textContent='Downloading Myanmar audio: '+n+' / '+total;});if(!player.hidden)status.textContent='Offline Myanmar audio ready: '+result.covered+' / '+result.total+' entries ('+result.provider+').'+(result.covered<result.total?' Some translations have no recorded audio.':'');}catch(e){if(!player.hidden)status.textContent=e.message;}finally{downloadMy.disabled=false;}});
  actions.append(playBtn,pauseBtn,stopBtn,prevBtn,nextBtn,downloadMy);panel.append(top,count,current,meaning,progress,settings,actions,status);player.append(panel);document.body.append(player);
  let queue=[],position=0,end=0,first=0,run=0,playing=false,paused=false;
  function updatePlayer(){
@@ -106,7 +106,7 @@
   if(!state.matches.length)return;interrupt();queue=state.matches.slice();position=first=0;end=queue.length;paused=false;
   startAt.value='1';startAt.max=String(queue.length);length.value='all';language.value='both';
   playerTitle.textContent=detailTitle.textContent+' · Listen';player.hidden=false;
-  status.textContent=window.WortWegAudio?.hasMyanmarVoice?.()?'German, then Myanmar.':'Myanmar voice is not detected. The app will use its downloadable Myanmar audio pack.';
+  status.textContent=window.WortWegAudio?.hasMyanmarVoice?.()?'German, then Myanmar. Neural voice is selected by default.':'Myanmar voice is not detected. Neural audio is used when available.';
   updatePlayer();playBtn.focus();
  }
  function closePlayer(){if(player.hidden)return;interrupt();paused=false;player.hidden=true;queue=[];}
@@ -125,11 +125,11 @@
     const word=queue[position];updatePlayer();status.textContent='German…';
     const de=await audio.speakAsync(word.de,'de');if(token!==run)return;
     if(!de)throw Error('German audio unavailable. Check your speech settings.');
-    if(language.value==='both'){
+    if(language.value!=='de'){
      const my=String(word.mm||word.my||'').trim();
      if(my&&/[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff]/.test(my)){
       await wait(350);if(token!==run)return;status.textContent='Myanmar…';
-      myError='';const ok=await audio.speakAsync(my,'my');if(token!==run)return;
+      myError='';const ok=await audio.speakAsync(my,'my',language.value==='both'?'neural':'auto');if(token!==run)return;
       if(!ok)throw Error(myError||'Myanmar audio could not play. Try downloading the Myanmar audio pack.');
      }else{status.textContent='Myanmar translation unavailable for this word.';}
     }

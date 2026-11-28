@@ -269,8 +269,8 @@
     offlineSpeak(text, id, done);
   }
   // Public, versioned speech assets: no API keys or personal data in the client.
-  const MY_CACHE='wortweg370-voice-my-v1';
-  const MY_ROOT='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-audio/';
+  const MY_CACHE='wortweg370-voice-my-neural-v1';
+  const MY_ROOT='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neural-audio/';
   let myManifestPromise, myLastShard, myLastBytes;
   const myText=t=>String(t||'').trim().normalize('NFC');
   async function myResource(path){
@@ -281,7 +281,7 @@
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
     try{
       const response=await window.fetch(address,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-cache':'default'});
-      if(!response.ok)throw Error('Myanmar audio pack has not been published or is temporarily unavailable.');
+      if(!response.ok)throw Error('Neural Myanmar audio is not available yet. Try again after the neural pack is published.');
       if(store)try{await store.put(address,response.clone());}catch{}
       return response;
     }catch(error){if(saved)return saved;throw error;}finally{clearTimeout(timeout);}
@@ -311,7 +311,7 @@
       const m=await myManifest();
       if(id!==speechId)return;
       const entry=m.entries[myText(text)];
-      if(!entry)throw Error('Myanmar audio is missing for this word.');
+      if(!entry)throw Error('Neural Myanmar audio has not been generated for this word yet.');
       const [path,offset,length]=entry;
       if(myLastShard!==path){const bytes=await(await myResource(path)).arrayBuffer();if(id!==speechId)return;myLastShard=path;myLastBytes=bytes;}
       if(id!==speechId)return;
@@ -328,7 +328,7 @@
   function myanmarVoice(){
     try{return window.speechSynthesis?.getVoices().filter(v=>/^(my|mya|bur)(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService))[0];}catch{return undefined;}
   }
-  function speakAsync(text,lang='de'){
+  function speakAsync(text,lang='de',preferred='auto'){
     return new Promise(resolve=>{
       if(lang!=='my'){speak(text,resolve);return;}
       cancelSpeech();
@@ -339,7 +339,7 @@
       const done=ok=>{clearTimeout(timer);if(id!==speechId||pendingSpeech!==resolve)return;pendingSpeech=undefined;resolve(ok);};
       const fallback=()=>{clearTimeout(timer);if(id!==speechId||switched)return;switched=true;try{window.speechSynthesis?.cancel();}catch{}packedMyanmar(text,id,done);};
       const voice=myanmarVoice();
-      if(!voice||!window.SpeechSynthesisUtterance){fallback();return;}
+      if(preferred==='neural'||!voice||!window.SpeechSynthesisUtterance){fallback();return;}
       try{
         const u=new SpeechSynthesisUtterance(String(text));u.voice=voice;u.lang=voice.lang;u.rate=.88;u.volume=voiceVolume();
         u.onstart=()=>{clearTimeout(timer);timer=setTimeout(fallback,45000);};u.onend=()=>{if(!switched)done(true);};u.onerror=fallback;
