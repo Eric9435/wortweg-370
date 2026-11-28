@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'test-live-myanmar-audio.cjs'
+      - 'audio.js'
       - '.github/workflows/test-live-myanmar-audio.yml'
   workflow_dispatch:
 permissions:
@@ -19,3 +20,14 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock puppeteer-core@24
       - run: node test-live-myanmar-audio.cjs
+
+  exhaustive-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock puppeteer-core@24
+      - run: node test-live-myanmar-audio.cjs --full
