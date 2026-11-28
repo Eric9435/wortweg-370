@@ -5,6 +5,8 @@ const app=document.getElementById('app');
 if(!DATA||!app)return;
 const LEVELS=['A1','A2','B1','B2','C1','C2'];
 const tabs=[['overview','Overview'],['topics','Topics'],['grammar','Grammar'],['skills','Exam Skills'],['practice','Practice'],['official','Official Materials'],['checklist','Checklist']];
+const tabsFor=lv=>lv==='B1'?[...tabs.slice(0,1),['wortliste','Wortliste PDF'],...tabs.slice(1)]:tabs;
+const b1WortlisteUrl='https://www.goethe.de/pro/relaunch/prf/de/Goethe-Zertifikat_B1_Wortliste.pdf';
 const skillNames=['Hören · Listening','Lesen · Reading','Schreiben · Writing','Sprechen · Speaking'];
 const topicFlags=[['vocab','Vocabulary'],['grammar','Grammar'],['reading','Reading'],['listening','Listening'],['writing','Writing'],['speaking','Speaking']];
 const goals=[
@@ -41,7 +43,7 @@ function renderHome(){
  head();
 }
 function durationTable(lv){const e=DATA.levels[lv].exam;return '<div class="table-wrap"><table><thead><tr><th>Module</th><th>Time</th><th>What you must do</th></tr></thead><tbody>'+skillNames.map((name,i)=>'<tr><td><strong>'+E(name)+'</strong></td><td>'+e.minutes[i]+' min</td><td>'+E(e.parts[i])+'</td></tr>').join('')+'</tbody></table></div>';}
-function levelHeader(lv){const data=DATA.levels[lv];return crumb()+'<section class="panel"><div class="panelhead"><div class="eyebrow" style="color:var(--blue)">GOETHE PREPARATION · '+lv+'</div><h2>'+E(data.exam.title)+'</h2><p>'+E(data.name)+' · '+data.topics.length+' themes · '+countReady(lv)+' topic reviews completed</p></div><div class="tabs" role="tablist" aria-label="'+lv+' exam preparation sections">'+tabs.map(([id,label])=>call('tab',{tab:id},E(label)).replace('<button ','<button class="tab" role="tab" aria-controls="tabbody" tabindex="'+(state.tab===id?'0':'-1')+'" aria-selected="'+(state.tab===id)+'" ')).join('')+'</div><div class="body" id="tabbody">';
+function levelHeader(lv){const data=DATA.levels[lv];return crumb()+'<section class="panel"><div class="panelhead"><div class="eyebrow" style="color:var(--blue)">GOETHE PREPARATION · '+lv+'</div><h2>'+E(data.exam.title)+'</h2><p>'+E(data.name)+' · '+data.topics.length+' themes · '+countReady(lv)+' topic reviews completed</p></div><div class="tabs" role="tablist" aria-label="'+lv+' exam preparation sections">'+tabsFor(lv).map(([id,label])=>call('tab',{tab:id},E(label)).replace('<button ','<button class="tab" role="tab" aria-controls="tabbody" tabindex="'+(state.tab===id?'0':'-1')+'" aria-selected="'+(state.tab===id)+'" ')).join('')+'</div><div class="body" id="tabbody">';
 }
 function overview(lv){const v=DATA.levels[lv];const listItems=lv==='A1'?['Personal introduction and everyday conversations','Forms, signs and short messages','Ask simple questions and request help']:lv==='A2'?['Describe routines and past events','Arrange appointments and solve everyday problems','Write everyday emails and messages']:lv==='B1'?['Explain experiences and opinions','Write structured emails and contributions','Plan with a partner and give short presentations']:lv==='B2'?['Argue and compare viewpoints','Write a forum contribution and professional message','Present and debate with clear structure']:lv==='C1'?['Use academic and professional language','Handle nuanced social issues and formal writing','Summarise points and respond to counterarguments']:['Interpret implicit meaning and complex arguments','Control register and rewrite text precisely','Sustain sophisticated presentations and debate'];
  return '<div class="info-grid"><section class="card"><div class="skilltag">YOUR LEARNING TARGET</div><h3>'+lv+' outcomes</h3>'+list(listItems)+'</section><section class="card"><div class="skilltag">HOW TO PREPARE</div><h3>Daily learning routine</h3>'+list(['15 min vocabulary + example phrases','15 min grammar with own sentences','20 min Lesen/Hören practice','20 min Schreiben/Sprechen practice','Review mistakes and use the Goethe model test'])+'</section></div><h3 class="sectiontitle">Official exam structure</h3>'+durationTable(lv)+'<div class="actions">'+call('tab',{tab:'topics'},'Explore '+v.topics.length+' topics →').replace('<button ','<button class="btn" ')+call('tab',{tab:'practice'},'Start practice').replace('<button ','<button class="btn secondary" ')+openLink(v.practiceUrl,'Goethe official exam training')+'</div><div class="notice">အောက်က Topic Bank က Goethe စာမေးပွဲမှာ ဒီအတိုင်းပဲ မေးမယ်ဆိုတဲ့ fixed list မဟုတ်ပါ။ A1 topics are anchored to the Goethe Wortliste; A2/B1 are informed by DW; B2/C1 by higher-level coursebooks.</div>';
@@ -68,13 +70,14 @@ function practice(lv){const v=DATA.levels[lv],ex=v.exam,draft=saved.drafts[lv+':
  '<section class="task"><h3>Sprechen · Speaking practice</h3><p class="german" lang="de">'+E(ex.speaking)+'</p><p>အသံထွက်ပြောကြည့်ပါ။ ကိုယ့်အဖြေကို introduction → point → example → conclusion အလိုက် လေ့ကျင့်ပြီး real Goethe sample speaking video ကို ဆက်လေ့လာပါ။</p>'+openLink(v.practiceUrl,'Official speaking demo / exam training')+'</section>'+
  '<div class="actions">'+call('reset-mini',{},'Retry the 2 mini questions').replace('<button ','<button class="btn secondary" ')+'</div>';
 }
-function official(lv){const v=DATA.levels[lv];return '<h3 class="sectiontitle">Official Goethe-Institut materials</h3><p>Goethe official page ကို သွားပြီး exam training PDF, listening audio, solution key, speaking demo (if available), digital exercises ကို လေ့ကျင့်ပါ။</p><div class="actions">'+openLink(v.practiceUrl,'Open Goethe '+lv+' model exams')+openLink(DATA.official.base,'Goethe A1–C2 exam hub')+(v.vocabUrl?openLink(v.vocabUrl,'Official '+lv+' Wortliste (PDF)'):'')+'</div><div class="line"></div><h3 class="sectiontitle">Supplementary curriculum (not Goethe-issued)</h3><p>အပိုလေ့လာဖို့ Deutsche Welle / Klett textbooks ကို ရည်ညွှန်းထားတယ်။</p><div class="actions">'+DATA.official.extra.map(e=>openLink(e.url,e.title)).join('')+'</div><div class="notice">Goethe exam topic choices are not guaranteed by this bank. A1 official Wortliste lists thematic areas; A2/B1 official vocabulary lists are available. B2–C2 focus on broad CEFR communication skills rather than a finite approved topic list.</div>';}
+function official(lv){const v=DATA.levels[lv];return '<h3 class="sectiontitle">Official Goethe-Institut materials</h3><p>Goethe official page ကို သွားပြီး exam training PDF, listening audio, solution key, speaking demo (if available), digital exercises ကို လေ့ကျင့်ပါ။</p><div class="actions">'+openLink(v.practiceUrl,'Open Goethe '+lv+' model exams')+openLink(DATA.official.base,'Goethe A1–C2 exam hub')+(lv==='B1'?openLink(b1WortlisteUrl,'Official B1 Wortliste (PDF)'):(v.vocabUrl?openLink(v.vocabUrl,'Official '+lv+' Wortliste (PDF)'):''))+'</div><div class="line"></div><h3 class="sectiontitle">Supplementary curriculum (not Goethe-issued)</h3><p>အပိုလေ့လာဖို့ Deutsche Welle / Klett textbooks ကို ရည်ညွှန်းထားတယ်။</p><div class="actions">'+DATA.official.extra.map(e=>openLink(e.url,e.title)).join('')+'</div><div class="notice">Goethe exam topic choices are not guaranteed by this bank. A1 official Wortliste lists thematic areas; A2/B1 official vocabulary lists are available. B2–C2 focus on broad CEFR communication skills rather than a finite approved topic list.</div>';}
+function wortliste(){return '<section class="card"><div class="skilltag">GOETHE-INSTITUT / ÖSD · OFFICIAL PDF</div><h3>Goethe-Zertifikat B1 – Wortliste</h3><p>Approximately 2,400 lexical units · 104 pages · German · for adults and young people.</p><p>Goethe B1 အတွက် သီးသန့် official vocabulary list ဖြစ်ပါတယ်။ WortWeg ရဲ့ general vocabulary bank နဲ့ သီးခြားဖြစ်ပြီး စာဖတ်၊ နားထောင်ရာမှာ နားလည်နိုင်ဖို့ လေ့လာပါ။</p><div class="actions">'+openLink(b1WortlisteUrl,'Open official B1 Wortliste PDF')+openLink('https://www.goethe.de/de/spr/prf/ueb/pb1.html','Goethe source / exam training')+'</div><p class="timing">Internet connection required. Use your browser’s PDF search, print or download tools. Original document © Goethe-Institut and ÖSD; linked, not rehosted.</p></section><div class="notice">The list is a reference for B1 vocabulary, not a guarantee of all exam words or a substitute for practising the four skills.</div>';}
 function checklist(lv){const g=saved.goals[lv]||{};const total=goals.filter(([id])=>g[id]).length;return '<h3 class="sectiontitle">Exam-ready self-assessment · '+total+'/8</h3><p>ကိုယ့်လုပ်ပြီးတဲ့အပိုင်းတွေကို ချက်ပါ။ ဒီ checklist က real exam grade မဟုတ်ပါ။</p>'+goals.map(([id,label,desc])=>'<label class="check"><input type="checkbox" data-goal="'+E(id)+'" '+(g[id]?'checked':'')+'><span><strong>'+E(label)+'</strong><small>'+E(desc)+'</small></span></label>').join('')+'<div class="actions">'+openLink(DATA.levels[lv].practiceUrl,'Open official timed model test')+'</div>';}
 function renderLevel(){
  const lv=state.level;
  if(!lv){renderHome();return;}
  let content='';
- switch(state.tab){case 'topics':content=topics(lv);break;case 'grammar':content=grammar(lv);break;case 'skills':content=skills(lv);break;case 'practice':content=practice(lv);break;case 'official':content=official(lv);break;case 'checklist':content=checklist(lv);break;default:content=overview(lv);}
+ switch(state.tab){case 'wortliste':content=lv==='B1'?wortliste():overview(lv);break;case 'topics':content=topics(lv);break;case 'grammar':content=grammar(lv);break;case 'skills':content=skills(lv);break;case 'practice':content=practice(lv);break;case 'official':content=official(lv);break;case 'checklist':content=checklist(lv);break;default:content=overview(lv);}
  app.innerHTML=levelHeader(lv)+content+'</div></section><p class="footer">Independent WortWeg study collection · Local progress only · Unofficial prep tasks clearly separated from Goethe sources.</p>';
  head();
 }
@@ -121,15 +124,15 @@ app.addEventListener('change',e=>{
 app.addEventListener('keydown',e=>{
  const current=e.target?.closest?.('[role="tab"][data-tab]');
  if(!current)return;
- const index=tabs.findIndex(t=>t[0]===current.dataset.tab);
+ const activeTabs=tabsFor(state.level); const index=activeTabs.findIndex(t=>t[0]===current.dataset.tab);
  let next=index;
- if(e.key==='ArrowRight')next=(index+1)%tabs.length;
- else if(e.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;
+ if(e.key==='ArrowRight')next=(index+1)%activeTabs.length;
+ else if(e.key==='ArrowLeft')next=(index+activeTabs.length-1)%activeTabs.length;
  else if(e.key==='Home')next=0;
- else if(e.key==='End')next=tabs.length-1;
+ else if(e.key==='End')next=activeTabs.length-1;
  else return;
  e.preventDefault();
- const tab=tabs[next][0];
+ const tab=activeTabs[next][0];
  goto(state.level,tab);
  app.querySelector?.('[role="tab"][data-tab="'+tab+'"]')?.focus();
 });
