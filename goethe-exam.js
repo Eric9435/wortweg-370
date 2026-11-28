@@ -23,7 +23,7 @@ const key='wortweg370-goethe-prep-local-v1';
 let saved={topics:{},flags:{},goals:{},drafts:{},answers:{},grades:{},transcripts:{}};
 try{const prior=JSON.parse(localStorage.getItem(key)||'null');if(prior&&typeof prior==='object')saved={...saved,...prior}}catch{}
 for(const x of ['topics','flags','goals','drafts','answers','grades','transcripts']){if(!saved[x]||typeof saved[x]!=='object')saved[x]={}}
-let state={level:null,tab:'overview',topic:null};
+let state={level:null,tab:'menu',topic:null};
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(saved))}catch{}};
 const countReady=lv=>DATA.levels[lv].topics.filter((t,i)=>!!saved.topics[lv+':'+i]).length;
@@ -33,7 +33,7 @@ const openLink=(url,label)=>'<a class="btn secondary" href="'+E(url)+'" target="
 const list=(rows)=>'<ul>'+rows.map(t=>'<li>'+E(t)+'</li>').join('')+'</ul>';
 const crumb=()=>'<nav class="crumb" aria-label="Breadcrumb">'+call('home',{},'⌂ All levels')+(state.level?' <span>›</span> '+call('level',{level:state.level},E(state.level)):'')+(state.topic!==null?' <span>›</span> <span>'+E(DATA.levels[state.level].topics[state.topic].de)+'</span>':'')+'</nav>';
 const infoNote='<div class="hintbar"><strong>Source distinction:</strong> Goethe official exam format and model papers are linked directly. WortWeg topic lists and exercises are original preparation material, not an official or exhaustive Goethe question bank. Progress is saved only in this browser.</div>';
-function head(){const b=document.getElementById('back');b.classList.toggle('hidden',!state.level);b.textContent=state.topic!==null?'‹ Topics':'‹ Levels';}
+function head(){const b=document.getElementById('back');b.classList.toggle('hidden',!state.level);b.textContent=state.topic!==null?'‹ Topics':state.tab==='menu'?'‹ Levels':'‹ '+state.level+' menu';}
 function renderHome(){
  const top='<div class="hero"><div class="eyebrow">WORTWEG 370 · EXAM ACADEMY</div><h1>Goethe Exam Preparation</h1><p>A1–C2 learning topics, grammar, four exam skills, original mini-practice, progress checklists and links to authentic Goethe materials. German · English · Myanmar.</p><div class="submeta">100 learning topics · 6 CEFR levels · 4 skills per exam</div></div>';
  app.innerHTML=top+'<section class="card"><div class="skilltag">OFFICIAL GOETHE B1</div><h3>B1 Wortliste PDF</h3><p>Approximately 2,400 lexical units · official vocabulary reference.</p><div class="actions">'+openLink(b1WortlisteUrl,'Open official B1 Wortliste PDF')+openLink('./goethe-vocabulary-studio.html','Full B1 vocabulary studio · import / practise')+openLink('./index.html?goethe=b1','Practice highlighted B1 vocabulary')+call('level',{level:'B1',tab:'wortliste'},'B1 Wortliste section').replace('<button ','<button class="btn" ')+'</div></section>'+infoNote+'<h2 class="sectiontitle">Choose your level</h2><div class="levels">'+LEVELS.map(lv=>{
@@ -43,8 +43,8 @@ function renderHome(){
  head();
 }
 function durationTable(lv){const e=DATA.levels[lv].exam;return '<div class="table-wrap"><table><thead><tr><th>Module</th><th>Time</th><th>What you must do</th></tr></thead><tbody>'+skillNames.map((name,i)=>'<tr><td><strong>'+E(name)+'</strong></td><td>'+e.minutes[i]+' min</td><td>'+E(e.parts[i])+'</td></tr>').join('')+'</tbody></table></div>';}
-function levelHeader(lv){const data=DATA.levels[lv];return crumb()+'<section class="panel"><div class="panelhead"><div class="eyebrow" style="color:var(--blue)">GOETHE PREPARATION · '+lv+'</div><h2>'+E(data.exam.title)+'</h2><p>'+E(data.name)+' · '+data.topics.length+' themes · '+countReady(lv)+' topic reviews completed</p></div><div class="tabs" role="tablist" aria-label="'+lv+' exam preparation sections">'+tabsFor(lv).map(([id,label])=>call('tab',{tab:id},E(label)).replace('<button ','<button class="tab" role="tab" aria-controls="tabbody" tabindex="'+(state.tab===id?'0':'-1')+'" aria-selected="'+(state.tab===id)+'" ')).join('')+'</div><div class="body" id="tabbody">';
-}
+function levelHeader(lv){const data=DATA.levels[lv];const label=tabsFor(lv).find(t=>t[0]===state.tab)?.[1]||'Choose your module';return crumb()+'<section class="panel"><div class="panelhead"><div class="eyebrow" style="color:var(--blue)">GOETHE PREPARATION · '+lv+'</div><h2>'+E(state.tab==='menu'?data.exam.title:label)+'</h2><p>'+E(data.name)+' · '+countReady(lv)+' topic reviews completed</p></div><div class="body" id="tabbody">';}
+function moduleMenu(lv){const detail={overview:'Exam structure and learning plan',wortliste:'Official B1 PDF and personal vocabulary studio',topics:'Level-specific vocabulary and speaking themes',grammar:'Rules and examples',skills:'Reading, listening, writing and speaking',practice:'Interactive exam practice',official:'Authentic model papers and audio',checklist:'Track exam readiness'};return '<div class="goethe-module-grid" aria-label="'+lv+' modules">'+tabsFor(lv).map(([id,label])=>call('tab',{tab:id},'<strong>'+E(label)+'</strong><small>'+E(detail[id])+'</small><span aria-hidden="true">›</span>').replace('<button ','<button class="goethe-module-card" ')).join('')+'</div>';}
 function overview(lv){const v=DATA.levels[lv];const listItems=lv==='A1'?['Personal introduction and everyday conversations','Forms, signs and short messages','Ask simple questions and request help']:lv==='A2'?['Describe routines and past events','Arrange appointments and solve everyday problems','Write everyday emails and messages']:lv==='B1'?['Explain experiences and opinions','Write structured emails and contributions','Plan with a partner and give short presentations']:lv==='B2'?['Argue and compare viewpoints','Write a forum contribution and professional message','Present and debate with clear structure']:lv==='C1'?['Use academic and professional language','Handle nuanced social issues and formal writing','Summarise points and respond to counterarguments']:['Interpret implicit meaning and complex arguments','Control register and rewrite text precisely','Sustain sophisticated presentations and debate'];
  return '<div class="info-grid"><section class="card"><div class="skilltag">YOUR LEARNING TARGET</div><h3>'+lv+' outcomes</h3>'+list(listItems)+'</section><section class="card"><div class="skilltag">HOW TO PREPARE</div><h3>Daily learning routine</h3>'+list(['15 min vocabulary + example phrases','15 min grammar with own sentences','20 min Lesen/Hören practice','20 min Schreiben/Sprechen practice','Review mistakes and use the Goethe model test'])+'</section></div><h3 class="sectiontitle">Official exam structure</h3>'+durationTable(lv)+'<div class="actions">'+call('tab',{tab:'topics'},'Explore '+v.topics.length+' topics →').replace('<button ','<button class="btn" ')+call('tab',{tab:'practice'},'Start practice').replace('<button ','<button class="btn secondary" ')+openLink(v.practiceUrl,'Goethe official exam training')+'</div><div class="notice">အောက်က Topic Bank က Goethe စာမေးပွဲမှာ ဒီအတိုင်းပဲ မေးမယ်ဆိုတဲ့ fixed list မဟုတ်ပါ။ A1 topics are anchored to the Goethe Wortliste; A2/B1 are informed by DW; B2/C1 by higher-level coursebooks.</div>';
 }
@@ -77,7 +77,7 @@ function renderLevel(){
  const lv=state.level;
  if(!lv){renderHome();return;}
  let content='';
- switch(state.tab){case 'wortliste':content=lv==='B1'?wortliste():overview(lv);break;case 'topics':content=topics(lv);break;case 'grammar':content=grammar(lv);break;case 'skills':content=skills(lv);break;case 'practice':content=practice(lv);break;case 'official':content=official(lv);break;case 'checklist':content=checklist(lv);break;default:content=overview(lv);}
+ switch(state.tab){case 'menu':content=moduleMenu(lv);break;case 'wortliste':content=lv==='B1'?wortliste():overview(lv);break;case 'topics':content=topics(lv);break;case 'grammar':content=grammar(lv);break;case 'skills':content=skills(lv);break;case 'practice':content=practice(lv);break;case 'official':content=official(lv);break;case 'checklist':content=checklist(lv);break;default:content=overview(lv);}
  app.innerHTML=levelHeader(lv)+content+'</div></section><p class="footer">Independent WortWeg study collection · Local progress only · Unofficial prep tasks clearly separated from Goethe sources.</p>';
  head();
 }
@@ -90,12 +90,14 @@ function topicView(){
 }
 function topicFlagNote(id){return ({vocab:'Learn the key vocabulary, meanings and article forms.',grammar:'Review a level grammar structure and write two new sentences.',reading:'Read a related text and find the main idea.',listening:'Listen to German audio and capture two details.',writing:'Answer the writing prompt and revise it.',speaking:'Answer the speaking prompt aloud without reading.'})[id]}
 function render(){document.title=(state.level?state.level+' | ':'')+'Goethe Exam Preparation | WortWeg';state.topic!==null?topicView():state.level?renderLevel():renderHome()}
-function goto(lv,tab='overview',topic=null){state={level:lv,tab,topic};render();window.scrollTo(0,0)}
+function goto(lv,tab='menu',topic=null,push=true){state={level:lv,tab,topic};if(push){const hash=lv?'#'+lv.toLowerCase()+(tab==='menu'?'':'/'+tab)+(topic!==null?'/'+topic:''):'';try{history.pushState(null,'',location.pathname+location.search+hash)}catch{}}render();window.scrollTo(0,0);}
+function fromHash(){const raw=location.hash.slice(1);if(raw==='b1-wortliste'){goto('B1','wortliste',null,false);return}const [l,t,n]=raw.split('/');const lv=(l||'').toUpperCase();if(!LEVELS.includes(lv)){goto(null,'menu',null,false);return}const tab=t&&tabsFor(lv).some(x=>x[0]===t)?t:'menu';const idx=tab==='topics'&&n!==undefined&&/^\d+$/.test(n)&&Number(n)<DATA.levels[lv].topics.length?Number(n):null;goto(lv,tab,idx,false)}
+function backView(){if(state.topic!==null)goto(state.level,'topics');else if(state.tab!=='menu')goto(state.level);else goto(null)}
 app.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
  const type=el.dataset.act,lv=state.level;
  if(type==='home'){goto(null);return}
- if(type==='level'){goto(el.dataset.level,el.dataset.tab||'overview');return}
+ if(type==='level'){goto(el.dataset.level,el.dataset.tab||'menu');return}
  if(type==='tab'){goto(lv,el.dataset.tab);return}
  if(type==='topic'){goto(lv,'topics',Number(el.dataset.idx));return}
  if(!lv)return;
@@ -121,22 +123,8 @@ app.addEventListener('change',e=>{
  if(el.dataset.goal){saved.goals[lv]=saved.goals[lv]||{};saved.goals[lv][el.dataset.goal]=el.checked;save();renderLevel();window.scrollTo(0,y);return}
  if(el.dataset.topicFlag&&state.topic!==null){const k=lv+':'+state.topic;saved.flags[k]=saved.flags[k]||{};saved.flags[k][el.dataset.topicFlag]=el.checked;save();topicView();window.scrollTo(0,y);return}
 });
-app.addEventListener('keydown',e=>{
- const current=e.target?.closest?.('[role="tab"][data-tab]');
- if(!current)return;
- const activeTabs=tabsFor(state.level); const index=activeTabs.findIndex(t=>t[0]===current.dataset.tab);
- let next=index;
- if(e.key==='ArrowRight')next=(index+1)%activeTabs.length;
- else if(e.key==='ArrowLeft')next=(index+activeTabs.length-1)%activeTabs.length;
- else if(e.key==='Home')next=0;
- else if(e.key==='End')next=activeTabs.length-1;
- else return;
- e.preventDefault();
- const tab=activeTabs[next][0];
- goto(state.level,tab);
- app.querySelector?.('[role="tab"][data-tab="'+tab+'"]')?.focus();
-});
-document.getElementById('back').addEventListener('click',()=>{if(state.topic!==null)goto(state.level,'topics');else goto(null)});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.level){if(state.topic!==null)goto(state.level,'topics');else goto(null)}});
-if(location.hash==='#b1-wortliste'){goto('B1','wortliste')}else{render()}
+document.getElementById('back').addEventListener('click',backView);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.level)backView()});
+window.addEventListener('popstate',fromHash);
+fromHash();
 })();

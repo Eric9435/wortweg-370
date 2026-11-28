@@ -69,8 +69,9 @@ async function goethe(browser,width){
   await inspect(p,'Goethe landing @'+width);
   await screenshot(p,'goethe-'+width);
   await p.click('[data-act="level"][data-level="A1"]');
-  check('Goethe A1 7-tab navigation @'+width,await p.$$eval('[role="tab"]',xs=>xs.length)===7);
+  check('Goethe A1 seven-module screen @'+width,await p.$eval('.goethe-module-card',xs=>xs.length)===7);
   await p.click('[data-act="tab"][data-tab="topics"]');
+  check('Goethe topic screen replaces module menu @'+width,await p.$eval('.goethe-module-card',xs=>xs.length)===0);
   check('Goethe A1 topic count @'+width,await p.$$eval('.topiccard',xs=>xs.length)===10);
   await p.click('[data-act="topic"][data-idx="0"]');
   check('Goethe topic writing field @'+width,!!await p.$('textarea[data-draft="topic"]'));
@@ -78,8 +79,10 @@ async function goethe(browser,width){
   await p.click('input[name="reading"][value="1"]');
   await p.click('[data-act="grade"][data-skill="reading"]');
   check('Goethe answer grading @'+width,await p.$eval('body',e=>e.textContent.includes('✓ Correct')));
+  await p.click('#back');
   await p.click('[data-act="tab"][data-tab="official"]');
   check('Goethe official resource link @'+width,await p.$$eval('a[href*="goethe.de"]',xs=>xs.length)>=1);
+  await p.click('#back');
   await p.click('[data-act="tab"][data-tab="checklist"]');
   check('Goethe checklist @'+width,await p.$$eval('input[type="checkbox"]',xs=>xs.length)>=8);
  }catch(e){check('Goethe page interaction @'+width,false,String(e).slice(0,280))}finally{await p.close()}
