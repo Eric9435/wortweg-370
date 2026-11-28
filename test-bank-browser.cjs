@@ -39,6 +39,7 @@ assert.equal(summary().page,2);
 clickLabel('Last »');
 assert.equal(summary().page,109);
 assert.equal(visible().length,76);
+assert.equal(summary().shown,76,'Last page reports actual rendered count');
 assert.equal(visible()[visible().length-1].dataset.wordId,'10876','Every last bank entry can be reached');
 change($('ww-bank-page'),'22');
 assert.equal(visible()[0].dataset.wordId,'2101','Page jump works');
@@ -64,6 +65,8 @@ change($('wordSearch'),'','input');
 change($('ww-bank-page-size'),'continuous');
 assert.equal(summary().mode,'continuous');
 assert.equal(visible().length,160,'Continuous scroll starts in a bounded batch');
+assert.ok($('bankCount').textContent.includes('loaded 160 / 10,876'));
+assert.equal(w.document.querySelector('.ww-goethe-bank-summary').open,false,'Goethe details start collapsed on mobile and desktop');
 assert.equal($('ww-bank-more').hidden,false,'All-words mode always offers load more');
 $('ww-bank-more').click();
 assert.equal(visible().length,320,'Next batch displays entries beyond the initial list');
@@ -78,6 +81,10 @@ assert.ok(fs.readFileSync('sw.js','utf8').includes("'./bank-browser.js','./bank-
 assert.ok(fs.readFileSync('mobile/scripts/prepare.mjs','utf8').includes("'bank-browser.css','bank-browser.js'"),'Full browser bundled for native');
 assert.ok(html.includes('if(window.WortWegBank?.render)return window.WortWegBank.render();'),'Legacy navigation delegates to new browser');
 
+change($('wordSearch'),'impossible-query-zxv987','input');
+assert.equal(summary().shown,0,'Continuous empty result reports zero');
+assert.ok($('wordList').textContent.includes('No matching words'));
+assert.equal($('ww-bank-more').hidden,true);
 change($('ww-bank-page-size'),'100');
 change($('bankLevel'),'ALL');
 change($('wordSearch'),'','input');

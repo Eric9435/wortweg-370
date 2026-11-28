@@ -32,3 +32,20 @@
  #bank .ww-bank-bottom .ww-bank-footer-count{grid-column:1/-1;grid-row:1;text-align:center}
  #bank .ww-bank-bottom .ww-bank-btn{width:100%;white-space:normal}
 }
+
+/* Compact mobile controls and expandable Goethe source details. */
+#bank .ww-goethe-bank-summary:not([open])>:not(summary){display:none}
+#bank .ww-goethe-bank-summary[open]>p,#bank .ww-goethe-bank-summary[open]>a{display:block;margin-top:8px}
+#bank .ww-goethe-bank-header{cursor:pointer;line-height:1.45;list-style-position:outside;margin-inline-start:14px}
+#bank .ww-goethe-bank-header strong{display:inline}
+#bank .ww-goethe-bank-count{font-size:12px;font-weight:600;margin-top:3px}
+#bank .ww-bank-toolbar{padding:9px 0;gap:8px}
+#bank .ww-bank-size{min-width:0}
+#bank .ww-bank-size select{min-width:0;width:100%;text-overflow:ellipsis}
+@media(max-width:680px){
+ #bank .ww-bank-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px}
+ #bank .ww-bank-pager,#bank .ww-atlas-bank-launch{grid-column:1/-1}
+ #bank .ww-bank-size select{font-size:12px;padding:8px}
+ #bank .ww-goethe-bank-summary{padding:9px 12px;margin:6px 0 10px}
+ #bank .ww-bank-entry{gap:8px}
+}
