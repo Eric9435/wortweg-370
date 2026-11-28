@@ -22,7 +22,7 @@ def load_words():
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--model",required=True);p.add_argument("--out",required=True)
-    p.add_argument("--sample",action="store_true");p.add_argument("--part",type=int,default=0);p.add_argument("--parts",type=int,default=1)
+    p.add_argument("--missing-from");p.add_argument("--sample",action="store_true");p.add_argument("--part",type=int,default=0);p.add_argument("--parts",type=int,default=1)
     args=p.parse_args()
     root=Path(args.model).resolve();sys.path.insert(0,str(root))
     import synthesize as nara
@@ -35,10 +35,26 @@ def main():
     nara.ort.InferenceSession=cached_session
     data,ordered,bylevel=load_words()
     selected=list(dict.fromkeys(t for level in bylevel.values() for t in level[:20])) if args.sample else ordered[args.part::args.parts]
+    if args.missing_from:
+        already=set()
+        for f in Path(args.missing_from).glob("*/manifest-v1.json"):
+            already.update(json.loads(f.read_text())["entries"])
+        selected=[t for t in selected if t not in already]
+        print("Reusing existing audio; remaining",len(selected),flush=True)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
     entries={};shards={};failures={}
     def encode(text):
-        samples=np.asarray(nara.synthesize(root/"onnx"/"shoon",text,threads=2),dtype=np.float32).reshape(-1)
+        # Explicit loanword variants for the upstream frontend; retain original lookup keys.
+        variants={"အက်ပလီကေးရှင်း":["အက်ပလီကေးရှင်း","application"],"ကွန်ပျူတာ မောက်စ်":["ကွန်ပျူတာ မောက်စ်","ကွန်ပျူတာ mouse"],"ဝက်ဘ်ဆိုက်":["ဝက်ဘ်ဆိုက်","website"],"အက်ပ်":["အက်ပ်","app"],"မောက်စ်":["မောက်စ်","mouse"],"ဝဘ်ဆိုဒ်":["ဝဘ်ဆိုဒ်","website"]}
+        err=None
+        for candidate in variants.get(text,[text]):
+            try:
+                samples=np.asarray(nara.synthesize(root/"onnx"/"shoon",candidate,threads=2),dtype=np.float32).reshape(-1)
+                if samples.size<2400 or not np.isfinite(samples).all() or np.max(np.abs(samples))<0.0001:raise ValueError("Invalid or silent audio")
+                if candidate!=text: print("Loanword pronunciation variant",repr(text),repr(candidate),flush=True)
+                break
+            except Exception as exc:err=exc
+        else:raise err
         if samples.size<2400 or not np.isfinite(samples).all() or np.max(np.abs(samples))<0.0001:raise ValueError("Invalid or silent audio")
         pcm=io.BytesIO()
         with wave.open(pcm,"wb") as w:
@@ -59,7 +75,7 @@ def main():
             (out/name).write_bytes(blob);shards[name]=len(blob);offset=0
             for t,clip in zip(texts,clips):entries[t]=[name,offset,len(clip)];offset+=len(clip)
         print(f"{min(i+50,len(selected))}/{len(selected)} processed; {len(entries)} playable; {len(failures)} failed",flush=True)
-    if not entries:raise RuntimeError("No neural clips generated")
+    if selected and not entries:raise RuntimeError("No neural clips generated")
     manifest={"version":1,"provider":"Nara Mini v1 / Shoon (Neural)","entries":entries,"shards":shards,"wordRecords":len(data["bank"]),"uniqueTranslations":len(entries),"requestedTranslations":len(ordered),"failedTranslations":len(failures),"sample":args.sample,"levelCoverage":{k:{"playable":sum(t in entries for t in v),"total":len(v)} for k,v in bylevel.items()}}
     (out/"manifest-v1.json").write_text(json.dumps(manifest,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     (out/"failures-v1.json").write_text(json.dumps(failures,ensure_ascii=False),encoding="utf-8")

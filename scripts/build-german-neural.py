@@ -31,13 +31,14 @@ def main():
     mp3=subprocess.run(["lame","--silent","-b","48","-m","m","-","-"],input=buf.getvalue(),check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30).stdout
     if len(mp3)<100 or not(mp3.startswith(b"ID3") or mp3[0]==255):raise ValueError("Invalid MP3")
     ipa=subprocess.run(["espeak-ng","-q","--ipa=1","-v","de","--stdin"],input=t.encode(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=10).stdout.decode("utf-8").strip().replace("\n"," ")
+    if not ipa:raise ValueError("Empty IPA")
     texts.append((t,ipa));clips.append(mp3)
    except Exception as e:failures[t]=str(e);print("WARNING",repr(t),str(e),flush=True)
   if clips:
    blob=b"".join(clips);name="pack-"+hashlib.sha256(blob).hexdigest()[:20]+".bin";(out/name).write_bytes(blob);shards[name]=len(blob);offset=0
    for (t,ipa),clip in zip(texts,clips):entries[t]=[name,offset,len(clip),ipa];offset+=len(clip)
   print(f"{min(i+80,len(selected))}/{len(selected)} processed; {len(entries)} playable; {len(failures)} failed",flush=True)
- if len(entries)<len(selected)*.95:raise RuntimeError("Less than 95% generated")
+ if len(entries)!=len(selected):raise RuntimeError(f"Incomplete German pack: {len(entries)}/{len(selected)}")
  m={"version":1,"provider":"Piper Thorsten CC0 German Neural","entries":entries,"shards":shards,"sample":a.sample,"requestedTranslations":len(all_words),"uniqueTranslations":len(entries),"failedTranslations":len(failures),"levelCoverage":{k:{"playable":sum(t in entries for t in v),"total":len(v)} for k,v in levels.items()}}
  (out/"manifest-v1.json").write_text(json.dumps(m,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
  (out/"failures-v1.json").write_text(json.dumps(failures,ensure_ascii=False),encoding="utf-8")

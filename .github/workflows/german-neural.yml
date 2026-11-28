@@ -32,4 +32,11 @@ jobs:
       - name: Generate and publish full vocabulary
         run: |
           python scripts/build-german-neural.py --out "$RUNNER_TEMP/de-full"
+          python scripts/audit-vocab.py --de "$RUNNER_TEMP/de-full" --report german-audit.json
           bash scripts/publish-german-neural.sh "$RUNNER_TEMP/de-full"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: German-vocabulary-audit
+          path: german-audit.json
+          if-no-files-found: ignore

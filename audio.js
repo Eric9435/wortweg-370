@@ -271,7 +271,7 @@
   // Public, versioned speech assets: no API keys or personal data in the client.
   const MY_CACHE='wortweg370-voice-my-neural-v1';
   const MY_ROOT='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neural-audio/';
-  let myManifestPromise, myLastShard, myLastBytes;
+  let myManifestPromise, myManifestTime=0, myLastShard, myLastBytes;
   const myText=t=>String(t||'').trim().normalize('NFC');
   async function myResource(path){
     const address=MY_ROOT+path;
@@ -287,11 +287,11 @@
     }catch(error){if(saved)return saved;throw error;}finally{clearTimeout(timeout);}
   }
   async function myManifest(){
-    if(!myManifestPromise)myManifestPromise=(async()=>{
+    if(!myManifestPromise||Date.now()-myManifestTime>60000){myManifestTime=Date.now();myManifestPromise=(async()=>{
       const m=await (await myResource('manifest-v1.json')).json();
       if(m.version!==1||!m.entries||!m.shards)throw Error('Invalid Myanmar audio pack.');
       return m;
-    })().catch(e=>{myManifestPromise=undefined;throw e;});
+    })().catch(e=>{myManifestPromise=undefined;throw e;});}
     return myManifestPromise;
   }
   async function downloadMyanmarPack(texts,onprogress=()=>{}){

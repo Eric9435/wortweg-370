@@ -30,9 +30,11 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
    // Force the app's downloadable German path rather than relying on a headless OS voice.
    if(window.speechSynthesis)Object.defineProperty(window.speechSynthesis,'getVoices',{value:()=>[]});
   });
-  await page.goto(BASE+'?v=131&test=real-audio',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.goto(BASE+'?v=132&test=real-audio',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.WortWegAudio?.speakAsync&&window.WortWegBank?.openLevel&&document.querySelector('.ww-bank-player-en'),{timeout:60000});
   await page.evaluate(()=>{window.WortWeg.navigate('bank');window.WortWegBank.openLevel('B1');});
+  await page.waitForSelector('#ww-bank-listen',{visible:true,timeout:30000});
+  await page.$eval('#ww-bank-listen',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await page.click('#ww-bank-listen');
   const first=await page.evaluate(()=>document.querySelector('.ww-bank-player-my').textContent.trim().normalize('NFC'));
   assert.ok(m.entries[first],'First B1 word has real neural audio');

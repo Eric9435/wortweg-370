@@ -1,20 +1,30 @@
-import json,sys,shutil
+"""Merge reusable audio parts without mutating input manifests; validate current source coverage."""
+import json,sys,shutil,re,unicodedata
 from pathlib import Path
 root=Path(sys.argv[1]);out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
-manifests=list(root.glob("*/manifest-v1.json"))
+manifests=sorted(root.glob("*/manifest-v1.json"))
 if not manifests:raise RuntimeError("No neural pack parts")
-m=None;failures={}
+data=json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>',Path("index.html").read_text(encoding="utf-8"),re.S).group(1))
+norm=lambda t:unicodedata.normalize("NFC",str(t or "").strip())
+levels={}
+for w in data["bank"]:levels.setdefault(w["level"],set()).add(norm(w.get("mm") or w.get("my")))
+expected=set().union(*levels.values())
+entries={};shards={}
 for path in manifests:
     p=path.parent;j=json.loads(path.read_text())
-    if m is None:
-        m=j;m["levelCoverage"]={k:dict(v,playable=0) for k,v in j["levelCoverage"].items()};m["entries"]={};m["shards"]={}
-    m["entries"].update(j["entries"]);m["shards"].update(j["shards"])
-    for k,v in j["levelCoverage"].items():m["levelCoverage"][k]["playable"]+=v["playable"]
-    failures.update(json.loads((p/"failures-v1.json").read_text()))
+    for key,value in j["entries"].items():
+        if key in expected and value[0] in j["shards"]:
+            entries[key]=value
+            shards[value[0]]=j["shards"][value[0]]
+            dest=out/value[0]
+            if not dest.exists():shutil.copyfile(p/value[0],dest)
     for f in p.iterdir():
-        if f.name.startswith("pack-") or f.name.startswith("NARA-") or f.name=="README.md":shutil.copyfile(f,out/f.name)
-m["uniqueTranslations"]=len(m["entries"]);m["failedTranslations"]=len(failures)
-if m["uniqueTranslations"]<0.95*m["requestedTranslations"]:raise RuntimeError("Neural coverage below 95%; retaining existing sample")
+        if f.name.startswith("NARA-") or f.name=="README.md":shutil.copyfile(f,out/f.name)
+missing=expected-set(entries)
+if missing:
+    print("MISSING",json.dumps(sorted(missing),ensure_ascii=False),flush=True)
+    raise RuntimeError(f"Neural coverage incomplete: {len(entries)}/{len(expected)}")
+m={"version":1,"provider":"Nara Mini v1 / Shoon (Neural)","entries":entries,"shards":shards,"wordRecords":len(data["bank"]),"uniqueTranslations":len(entries),"requestedTranslations":len(expected),"failedTranslations":0,"sample":False,"levelCoverage":{k:{"playable":len(v & entries.keys()),"total":len(v)} for k,v in levels.items()}}
 (out/"manifest-v1.json").write_text(json.dumps(m,ensure_ascii=False,separators=(",",":")))
-(out/"failures-v1.json").write_text(json.dumps(failures,ensure_ascii=False))
-print("Neural coverage",m["uniqueTranslations"],"/",m["requestedTranslations"],"failed",len(failures))
+(out/"failures-v1.json").write_text("{}")
+print("Neural coverage",len(entries),"/",len(expected),"failed 0")
