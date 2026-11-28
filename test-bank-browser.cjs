@@ -77,5 +77,21 @@ assert.equal(visible().length,160,'Returning to bank rerenders without duplicate
 assert.ok(fs.readFileSync('sw.js','utf8').includes("'./bank-browser.js','./bank-browser.css'"),'Full browser precached for offline');
 assert.ok(fs.readFileSync('mobile/scripts/prepare.mjs','utf8').includes("'bank-browser.css','bank-browser.js'"),'Full browser bundled for native');
 assert.ok(html.includes('if(window.WortWegBank?.render)return window.WortWegBank.render();'),'Legacy navigation delegates to new browser');
+
+change($('ww-bank-page-size'),'100');
+change($('bankLevel'),'ALL');
+change($('wordSearch'),'','input');
+change($('ww-bank-goethe-filter'),'official');
+assert.equal(summary().matches,w.WortWegBank.getGoetheSummary().matchedRecords);
+assert.ok(summary().matches>900,'Matched Goethe B1 records are available');
+assert.equal(visible().length,100);
+assert.ok([...visible()].every(n=>n.classList.contains('ww-goethe-official')&&n.querySelector('.ww-goethe-badge')),'All official-filter rows carry the orange source badge');
+assert.equal(w.WortWegBank.getGoethePage(bank[0]),14,'der Abend is listed on official PDF page 14');
+assert.equal(w.WortWegBank.getGoethePage(bank[2]),null,'A generated dinner collocation is not automatically tagged');
+change($('ww-bank-goethe-filter'),'other');
+assert.equal(summary().matches,bank.length-w.WortWegBank.getGoetheSummary().matchedRecords);
+assert.ok([...visible()].every(n=>!n.querySelector('.ww-goethe-badge')));
+change($('ww-bank-goethe-filter'),'all');
+assert.equal(summary().matches,bank.length,'The original bank is unchanged');
 dom.window.close();
 console.log('PASS: complete 10,876-entry catalogue; page navigation, page jump, CEFR filters, all-bank search, continuous loading, German audio and offline/native asset inclusion.');
