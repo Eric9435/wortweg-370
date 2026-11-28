@@ -48,6 +48,13 @@ for(const lv of ['A1','A2','B1','B2','C1','C2','ALL']){
  assert.equal(visible().length,0);
 }
 pickLevel('B1');
+$('ww-bank-listen').click();
+assert.equal($('ww-bank-player').hidden,false);
+assert.ok($('ww-bank-player').textContent.includes('Myanmar voice is not detected'));
+assert.equal(w.document.querySelector('.ww-bank-player-de').textContent,bank.find(x=>x.level==='B1').de);
+assert.equal($('ww-bank-player').querySelector('select').value,'all');
+$('ww-bank-player').querySelector('[aria-label="Close listening player"]').click();
+assert.equal($('ww-bank-player').hidden,true);
 const spoken=visible()[0];spoken.querySelector('button').click();
 assert.equal(lastSpoken,bank.find(x=>String(x.id)===spoken.dataset.wordId).de);
 w.WortWegBank.back();

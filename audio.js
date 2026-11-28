@@ -194,7 +194,7 @@
     if (!context || context.state === 'closed') context = new Constructor();
     if (context.state === 'suspended') context.resume().catch(() => {});
   }
-  async function offlineSpeak(text, id) {
+  async function offlineSpeak(text, id, done = ()=>{}) {
     try {
       if (!context) throw new Error('Audio playback is unavailable in this browser.');
       const synthesizer = await engine();
@@ -213,17 +213,28 @@
         source.connect(voiceGain);
         voiceGain.connect(context.destination);
       } else source.connect(context.destination);
+      source.onended = () => { if (id === speechId) done(true); };
       source.start();
     } catch (error) {
       if (id !== speechId) return;
       if (state.state !== 'error') setState({...state, message: error.message});
-      showBanner();
+      showBanner();done(false);
     }
   }
-  function speak(text) {
+  let pendingSpeech;
+  function cancelSpeech(){
+    ++speechId;
+    if(pendingSpeech){const finish=pendingSpeech;pendingSpeech=undefined;finish(false);}
+    try{source?.stop();}catch{}source=undefined;
+    try{window.speechSynthesis?.cancel();}catch{}
+  }
+  function speak(text, complete) {
     text = String(text || '').trim();
-    if (!text) return;
+    if (!text) {complete?.(false);return;}
+    cancelSpeech();
     const id = ++speechId;
+    const done=ok=>{if(id!==speechId||pendingSpeech!==complete)return;pendingSpeech=undefined;complete?.(ok);};
+    pendingSpeech=complete;
     try { source?.stop(); } catch {}
     source = undefined;
     try { unlockAudio(); } catch {}
@@ -236,7 +247,7 @@
         if (id !== speechId || switched) return;
         switched = true;
         try { window.speechSynthesis.cancel(); } catch {}
-        offlineSpeak(text, id);
+        offlineSpeak(text, id, done);
       };
       try {
         const utterance = new SpeechSynthesisUtterance(text);
@@ -245,7 +256,8 @@
         utterance.rate = .78;
         utterance.pitch = 1;
         utterance.volume = voiceVolume();
-        utterance.onstart = utterance.onend = () => clearTimeout(timer);
+        utterance.onstart = () => clearTimeout(timer);
+        utterance.onend = () => {clearTimeout(timer);if(!switched)done(true);};
         utterance.onerror = event => {
           if (!['canceled', 'interrupted'].includes(event.error)) fallback();
         };
@@ -254,7 +266,26 @@
         return;
       } catch { fallback(); return; }
     }
-    offlineSpeak(text, id);
+    offlineSpeak(text, id, done);
+  }
+  function myanmarVoice(){
+    try{return window.speechSynthesis?.getVoices().filter(v=>/^(my|mya|bur)(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService))[0];}catch{return undefined;}
+  }
+  function speakAsync(text,lang='de'){
+    return new Promise(resolve=>{
+      if(lang!=='my'){speak(text,resolve);return;}
+      cancelSpeech();
+      const voice=myanmarVoice();
+      if(!voice||!window.SpeechSynthesisUtterance||!String(text||'').trim()){resolve(false);return;}
+      const id=++speechId;pendingSpeech=resolve;
+      let timer;
+      const done=ok=>{clearTimeout(timer);if(id!==speechId||pendingSpeech!==resolve)return;pendingSpeech=undefined;resolve(ok);};
+      try{
+        const u=new SpeechSynthesisUtterance(String(text));u.voice=voice;u.lang=voice.lang;u.rate=.88;u.volume=voiceVolume();
+        u.onstart=()=>{clearTimeout(timer);timer=setTimeout(()=>done(false),45000);};u.onend=()=>done(true);u.onerror=()=>done(false);
+        timer=setTimeout(()=>done(false),6000);window.speechSynthesis.speak(u);
+      }catch{done(false);}
+    });
   }
   function installed() {
     return Boolean(navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches);
@@ -266,7 +297,7 @@
       try { await download(); } catch {}
     }
   }
-  window.WortWegAudio = {speak, download: () => download({show: true}), getStatus,
+  window.WortWegAudio = {speak, speakAsync, cancel:cancelSpeech, hasMyanmarVoice:()=>Boolean(myanmarVoice()), download: () => download({show: true}), getStatus,
     test: () => speak('Guten Tag. Willkommen bei WortWeg.'), hasGermanVoice: () => Boolean(germanVoice())};
   window.addEventListener('appinstalled', () => download({show: true}).catch(() => {}));
   window.addEventListener('online', () => {

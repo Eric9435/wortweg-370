@@ -128,6 +128,21 @@ function launch(options = {}) {
   assert.equal(phone.notifications[0].data.tag, 'wortweg-audio');
   phone.close();
 
+  const bilingual = launch({voices:[{lang:'de-DE',localService:true},{lang:'my-MM',localService:true}]});
+  assert.equal(bilingual.w.WortWegAudio.hasMyanmarVoice(),true);
+  const deResult=bilingual.w.WortWegAudio.speakAsync('ab','de');
+  assert.equal(bilingual.native[0].lang,'de-DE');bilingual.native[0].onend();
+  assert.equal(await deResult,true);
+  const myResult=bilingual.w.WortWegAudio.speakAsync('မှ','my');
+  assert.equal(bilingual.native[1].lang,'my-MM');bilingual.native[1].onend();
+  assert.equal(await myResult,true);
+  const canceled=bilingual.w.WortWegAudio.speakAsync('abbiegen','de');
+  bilingual.w.WortWegAudio.cancel();assert.equal(await canceled,false);
+  bilingual.close();
+  const noMyanmar=launch({voices:[{lang:'de-DE',localService:true}]});
+  assert.equal(await noMyanmar.w.WortWegAudio.speakAsync('မှ','my'),false);
+  assert.equal(noMyanmar.native.length,0);noMyanmar.close();
+
   const failedVoice = launch({voices: [{lang: 'de-DE', localService: true}], nativeError: true});
   failedVoice.w.WortWegAudio.speak('Willkommen');
   await until(() => failedVoice.plays() === 1);
