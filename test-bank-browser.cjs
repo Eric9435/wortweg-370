@@ -51,6 +51,7 @@ pickLevel('B1');
 $('ww-bank-listen').click();
 assert.equal($('ww-bank-player').hidden,false);
 assert.ok($('ww-bank-player').textContent.includes('Myanmar voice is not detected'));
+assert.ok($('ww-bank-player').textContent.includes('Myanmar offline audio'));
 assert.equal(w.document.querySelector('.ww-bank-player-de').textContent,bank.find(x=>x.level==='B1').de);
 assert.equal($('ww-bank-player').querySelector('select').value,'all');
 $('ww-bank-player').querySelector('[aria-label="Close listening player"]').click();

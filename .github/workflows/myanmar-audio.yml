@@ -1,0 +1,49 @@
+name: Build Myanmar vocabulary audio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/build-myanmar-audio.py'
+      - '.github/workflows/myanmar-audio.yml'
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Speech provider (Azure requires configured Speech secrets; billing may apply)
+        type: choice
+        options: [espeak, azure]
+        default: espeak
+permissions:
+  contents: write
+concurrency:
+  group: wortweg-myanmar-audio
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate complete Myanmar speech pack
+        env:
+          PROVIDER: ${{ inputs.provider || 'espeak' }}
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/myanmar-pack"
+          docker run --rm -e PROVIDER -e AZURE_SPEECH_KEY -e AZURE_SPEECH_REGION -v "$PWD:/src:ro" -v "$RUNNER_TEMP/myanmar-pack:/out" -w /src debian:trixie-slim sh -ec 'apt-get update -qq && apt-get install -y --no-install-recommends espeak-ng lame python3 ca-certificates >/dev/null && python3 scripts/build-myanmar-audio.py --out /out --provider "$PROVIDER"'
+      - name: Publish completed immutable audio shards
+        run: |
+          git config user.name "WortWeg Audio Builder"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin myanmar-audio >/dev/null; then
+            git fetch origin myanmar-audio
+            git worktree add --detach "$RUNNER_TEMP/myanmar-publish" FETCH_HEAD
+          else
+            git worktree add --detach "$RUNNER_TEMP/myanmar-publish" HEAD
+            git -C "$RUNNER_TEMP/myanmar-publish" switch --orphan myanmar-audio
+          fi
+          cp "$RUNNER_TEMP/myanmar-pack/"* "$RUNNER_TEMP/myanmar-publish/"
+          cd "$RUNNER_TEMP/myanmar-publish"
+          git add -- manifest-v1.json README.md pack-*.bin
+          if git diff --cached --quiet; then echo 'Audio unchanged'; else git commit -m 'Publish complete Myanmar vocabulary audio'; git push origin HEAD:refs/heads/myanmar-audio; fi

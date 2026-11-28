@@ -134,3 +134,5 @@ body.ww-game-interface:has(#bank.active[data-ww-bank-view="words"]) main{
 .ww-bank-player button{font:inherit;font-size:13px;font-weight:650;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--txt);min-height:44px;padding:8px 12px}
 .ww-bank-player button:disabled{opacity:.45}
 .ww-bank-player-status{font-size:13px;line-height:1.55;min-height:40px;margin-bottom:0}
+
+.ww-bank-player-actions button:last-child{flex-basis:100%}

@@ -268,6 +268,62 @@
     }
     offlineSpeak(text, id, done);
   }
+  // Public, versioned speech assets: no API keys or personal data in the client.
+  const MY_CACHE='wortweg370-voice-my-v1';
+  const MY_ROOT='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-audio/';
+  let myManifestPromise, myLastShard, myLastBytes;
+  const myText=t=>String(t||'').trim().normalize('NFC');
+  async function myResource(path){
+    const address=MY_ROOT+path;
+    let store;
+    try{store=await window.caches?.open(MY_CACHE);const saved=await store?.match(address);if(saved)return saved;}catch{}
+    const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
+    try{
+      const response=await window.fetch(address,{signal:controller.signal,credentials:'omit'});
+      if(!response.ok)throw Error('Myanmar audio pack is not available yet. Try again online.');
+      if(store)try{await store.put(address,response.clone());}catch{}
+      return response;
+    }finally{clearTimeout(timeout);}
+  }
+  async function myManifest(){
+    if(!myManifestPromise)myManifestPromise=(async()=>{
+      const m=await (await myResource('manifest-v1.json')).json();
+      if(m.version!==1||!m.entries||!m.shards)throw Error('Invalid Myanmar audio pack.');
+      return m;
+    })().catch(e=>{myManifestPromise=undefined;throw e;});
+    return myManifestPromise;
+  }
+  async function downloadMyanmarPack(texts,onprogress=()=>{}){
+    const m=await myManifest(),paths=new Set();
+    let covered=0;
+    for(const text of texts){const entry=m.entries[myText(text)];if(entry){paths.add(entry[0]);covered++;}}
+    if(!covered)throw Error('No matching Myanmar audio in the pack.');
+    if(!window.caches)throw Error('Offline storage is unavailable in this browser.');
+    let n=0;
+    for(const path of paths){await myResource(path);onprogress(++n,paths.size);}
+    const store=await window.caches.open(MY_CACHE);
+    for(const path of paths)if(!await store.match(MY_ROOT+path))throw Error('Not enough offline storage. Free some space and retry.');
+    return {covered,total:texts.length,provider:m.provider,files:paths.size};
+  }
+  async function packedMyanmar(text,id,done){
+    try{
+      const m=await myManifest();
+      if(id!==speechId)return;
+      const entry=m.entries[myText(text)];
+      if(!entry)throw Error('Myanmar audio is missing for this word.');
+      const [path,offset,length]=entry;
+      if(myLastShard!==path){const bytes=await(await myResource(path)).arrayBuffer();if(id!==speechId)return;myLastShard=path;myLastBytes=bytes;}
+      if(id!==speechId)return;
+      if(!context)throw Error('Audio playback unavailable.');
+      const buffer=await context.decodeAudioData(myLastBytes.slice(offset,offset+length));
+      if(id!==speechId)return;
+      if(context.state==='suspended')await context.resume();
+      if(context.state!=='running')throw Error('Tap Play to enable audio.');
+      source=context.createBufferSource();source.buffer=buffer;
+      const gain=context.createGain?.();if(gain){gain.gain.setValueAtTime(voiceVolume(),context.currentTime);source.connect(gain);gain.connect(context.destination);}else source.connect(context.destination);
+      source.onended=()=>{if(id===speechId)done(true);};source.start();
+    }catch(error){if(id===speechId){window.dispatchEvent(new CustomEvent('wortweg:myanmar-audio-error',{detail:String(error.message||error)}));done(false);}}
+  }
   function myanmarVoice(){
     try{return window.speechSynthesis?.getVoices().filter(v=>/^(my|mya|bur)(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService))[0];}catch{return undefined;}
   }
@@ -275,16 +331,19 @@
     return new Promise(resolve=>{
       if(lang!=='my'){speak(text,resolve);return;}
       cancelSpeech();
-      const voice=myanmarVoice();
-      if(!voice||!window.SpeechSynthesisUtterance||!String(text||'').trim()){resolve(false);return;}
+      if(!myText(text)){resolve(false);return;}
+      try{unlockAudio();}catch{}
       const id=++speechId;pendingSpeech=resolve;
-      let timer;
+      let timer,switched=false;
       const done=ok=>{clearTimeout(timer);if(id!==speechId||pendingSpeech!==resolve)return;pendingSpeech=undefined;resolve(ok);};
+      const fallback=()=>{clearTimeout(timer);if(id!==speechId||switched)return;switched=true;try{window.speechSynthesis?.cancel();}catch{}packedMyanmar(text,id,done);};
+      const voice=myanmarVoice();
+      if(!voice||!window.SpeechSynthesisUtterance){fallback();return;}
       try{
         const u=new SpeechSynthesisUtterance(String(text));u.voice=voice;u.lang=voice.lang;u.rate=.88;u.volume=voiceVolume();
-        u.onstart=()=>{clearTimeout(timer);timer=setTimeout(()=>done(false),45000);};u.onend=()=>done(true);u.onerror=()=>done(false);
-        timer=setTimeout(()=>done(false),6000);window.speechSynthesis.speak(u);
-      }catch{done(false);}
+        u.onstart=()=>{clearTimeout(timer);timer=setTimeout(fallback,45000);};u.onend=()=>{if(!switched)done(true);};u.onerror=fallback;
+        timer=setTimeout(fallback,6000);window.speechSynthesis.speak(u);
+      }catch{fallback();}
     });
   }
   function installed() {
@@ -297,7 +356,7 @@
       try { await download(); } catch {}
     }
   }
-  window.WortWegAudio = {speak, speakAsync, cancel:cancelSpeech, hasMyanmarVoice:()=>Boolean(myanmarVoice()), download: () => download({show: true}), getStatus,
+  window.WortWegAudio = {speak, speakAsync, cancel:cancelSpeech, hasMyanmarVoice:()=>Boolean(myanmarVoice()), downloadMyanmarPack, download: () => download({show: true}), getStatus,
     test: () => speak('Guten Tag. Willkommen bei WortWeg.'), hasGermanVoice: () => Boolean(germanVoice())};
   window.addEventListener('appinstalled', () => download({show: true}).catch(() => {}));
   window.addEventListener('online', () => {

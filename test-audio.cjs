@@ -140,6 +140,7 @@ function launch(options = {}) {
   bilingual.w.WortWegAudio.cancel();assert.equal(await canceled,false);
   bilingual.close();
   const noMyanmar=launch({voices:[{lang:'de-DE',localService:true}]});
+  noMyanmar.w.fetch=async()=>({ok:false,status:404});
   assert.equal(await noMyanmar.w.WortWegAudio.speakAsync('မှ','my'),false);
   assert.equal(noMyanmar.native.length,0);noMyanmar.close();
 
