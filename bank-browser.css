@@ -157,3 +157,5 @@ body.ww-bank-listening-open{overflow:hidden!important;overscroll-behavior:none}
 .ww-bank-full-window .ww-bank-player-footer{width:100%;max-width:720px;justify-self:center}
 .ww-bank-full-window .ww-bank-player-status{min-height:0;text-align:center;margin:6px 0 0;font-size:12px}
 @media(max-height:440px){.ww-bank-full-window .ww-bank-player-panel{gap:4px;padding-top:8px;padding-bottom:8px}.ww-bank-full-window .ww-bank-player-stage{gap:4px}.ww-bank-full-window .ww-bank-player-de{font-size:clamp(24px,5.5vh,38px)}.ww-bank-full-window .ww-bank-player-my{font-size:clamp(18px,4.8vh,29px)}.ww-bank-full-window .ww-bank-player-en{font-size:clamp(15px,4vh,24px)}}
+
+.ww-bank-full-window .ww-bank-player-ipa{font-size:clamp(14px,2.5vw,24px);color:var(--muted,#68788f);margin:0;line-height:1.35;overflow-wrap:anywhere}.ww-bank-player-ipa[hidden]{display:none!important}

@@ -56,7 +56,7 @@ const sample=bank.find(x=>x.level==='B1');
 assert.equal(w.document.querySelector('.ww-bank-player-de').textContent,sample.de);
 assert.equal(w.document.querySelector('.ww-bank-player-my').textContent,sample.mm||sample.my||'');
 assert.equal(w.document.querySelector('.ww-bank-player-en').textContent,sample.en||'');
-assert.deepEqual([...w.document.querySelector('.ww-bank-player-stage').children].map(el=>el.lang),['de','my','en']);
+assert.deepEqual([...w.document.querySelector('.ww-bank-player-stage').children].filter(el=>el.lang).map(el=>el.lang),['de','my','en']);
 assert.equal($('ww-bank-player').querySelectorAll('button').length,1);
 assert.equal($('ww-bank-player').querySelector('select'),null);
 assert.equal($('ww-listen-prefs').querySelector('select').value,'all');

@@ -30,13 +30,13 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
    // Force the app's downloadable German path rather than relying on a headless OS voice.
    if(window.speechSynthesis)Object.defineProperty(window.speechSynthesis,'getVoices',{value:()=>[]});
   });
-  await page.goto(BASE+'?v=130&test=real-audio',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.goto(BASE+'?v=131&test=real-audio',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.WortWegAudio?.speakAsync&&window.WortWegBank?.openLevel&&document.querySelector('.ww-bank-player-en'),{timeout:60000});
   await page.evaluate(()=>{window.WortWeg.navigate('bank');window.WortWegBank.openLevel('B1');});
   await page.click('#ww-bank-listen');
   const first=await page.evaluate(()=>document.querySelector('.ww-bank-player-my').textContent.trim().normalize('NFC'));
   assert.ok(m.entries[first],'First B1 word has real neural audio');
-  const layout=await page.evaluate(()=>{const p=document.getElementById('ww-bank-player'),r=p.getBoundingClientRect();return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight,buttons:p.querySelectorAll('button').length,languages:[...p.querySelector('.ww-bank-player-stage').children].map(e=>e.lang)};});
+  const layout=await page.evaluate(()=>{const p=document.getElementById('ww-bank-player'),r=p.getBoundingClientRect();return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight,buttons:p.querySelectorAll('button').length,languages:[...p.querySelector('.ww-bank-player-stage').children].filter(e=>e.lang).map(e=>e.lang)};});
   assert.ok(Math.abs(layout.width-layout.viewportWidth)<2&&Math.abs(layout.height-layout.viewportHeight)<2,JSON.stringify(layout));assert.equal(layout.buttons,1);assert.deepEqual(layout.languages,['de','my','en']);console.log('PASS full-window German / Myanmar / English layout',JSON.stringify(layout));
   await page.waitForFunction(()=>window.__wwAudioTrace.filter(x=>x.ended).length>=2,{timeout:120000});
   const firstPair=await page.evaluate(()=>window.__wwAudioTrace.slice(0,2));

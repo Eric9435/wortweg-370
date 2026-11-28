@@ -325,12 +325,72 @@
       source.onended=()=>{if(id===speechId)done(true);};source.start();
     }catch(error){if(id===speechId){window.dispatchEvent(new CustomEvent('wortweg:myanmar-audio-error',{detail:String(error.message||error)}));done(false);}}
   }
+  // Device-independent, standard German neural vocabulary pack.
+  const DE_ROOT='https://raw.githubusercontent.com/Eric9435/wortweg-370/german-neural-audio/';
+  const DE_CACHE='wortweg370-voice-de-neural-v1';
+  let deManifestPromise,deManifestTime=0,deLastShard,deLastBytes;
+  async function deResource(path){
+    const address=DE_ROOT+path;let store,saved;
+    try{store=await window.caches?.open(DE_CACHE);saved=await store?.match(address);if(saved&&path!=='manifest-v1.json')return saved;}catch{}
+    const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
+    try{
+      const response=await window.fetch(address,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-cache':'default'});
+      if(!response.ok)throw Error('German neural audio not published yet.');
+      if(store)try{await store.put(address,response.clone());}catch{}
+      return response;
+    }catch(error){if(saved)return saved;throw error;}finally{clearTimeout(timeout);}
+  }
+  async function deManifest(){
+    if(!deManifestPromise||Date.now()-deManifestTime>60000){
+      deManifestTime=Date.now();
+      deManifestPromise=(async()=>{const m=await(await deResource('manifest-v1.json')).json();if(m.version!==1||!m.entries)throw Error('Invalid German audio pack.');return m;})().catch(e=>{deManifestPromise=undefined;throw e;});
+    }
+    return deManifestPromise;
+  }
+  async function germanIPA(text){try{return (await deManifest()).entries[myText(text)]?.[3]||'';}catch{return '';}}
+  async function downloadGermanPack(texts,onprogress=()=>{}){
+    const m=await deManifest(),paths=new Set();let covered=0;
+    for(const text of texts){const entry=m.entries[myText(text)];if(entry){paths.add(entry[0]);covered++;}}
+    if(!covered)throw Error('No matching German neural audio in the pack.');
+    if(!window.caches)throw Error('Offline storage unavailable.');
+    let n=0;for(const path of paths){await deResource(path);onprogress(++n,paths.size);}
+    const store=await window.caches.open(DE_CACHE);
+    for(const path of paths)if(!await store.match(DE_ROOT+path))throw Error('Not enough offline storage.');
+    return {covered,total:texts.length,provider:m.provider,files:paths.size};
+  }
+  async function packedGerman(text,id,done){
+    try{
+      const m=await deManifest();if(id!==speechId)return;
+      const entry=m.entries[myText(text)];if(!entry)throw Error('German neural clip unavailable.');
+      const [path,offset,length]=entry;
+      if(deLastShard!==path){const bytes=await(await deResource(path)).arrayBuffer();if(id!==speechId)return;deLastShard=path;deLastBytes=bytes;}
+      if(id!==speechId)return;
+      if(!context)throw Error('Audio playback unavailable.');
+      const buffer=await context.decodeAudioData(deLastBytes.slice(offset,offset+length));if(id!==speechId)return;
+      if(context.state==='suspended')await context.resume();
+      if(context.state!=='running')throw Error('Tap Listen to enable audio.');
+      source=context.createBufferSource();source.buffer=buffer;
+      const gain=context.createGain?.();if(gain){gain.gain.setValueAtTime(voiceVolume(),context.currentTime);source.connect(gain);gain.connect(context.destination);}else source.connect(context.destination);
+      source.onended=()=>{if(id===speechId)done(true);};source.start();
+    }catch(error){if(id===speechId){window.dispatchEvent(new CustomEvent('wortweg:german-neural-fallback',{detail:String(error.message||error)}));done(false);}}
+  }
+  function speakGermanNeural(text){
+    return new Promise(resolve=>{
+      cancelSpeech();try{unlockAudio();}catch{}
+      const id=++speechId;pendingSpeech=resolve;
+      packedGerman(text,id,ok=>{
+        if(id!==speechId||pendingSpeech!==resolve)return;
+        pendingSpeech=undefined;
+        if(ok)resolve(true);else speak(text,resolve);
+      });
+    });
+  }
   function myanmarVoice(){
     try{return window.speechSynthesis?.getVoices().filter(v=>/^(my|mya|bur)(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService))[0];}catch{return undefined;}
   }
   function speakAsync(text,lang='de',preferred='auto'){
     return new Promise(resolve=>{
-      if(lang!=='my'){speak(text,resolve);return;}
+      if(lang!=='my'){if(preferred==='neural')speakGermanNeural(text).then(resolve);else speak(text,resolve);return;}
       cancelSpeech();
       if(!myText(text)){resolve(false);return;}
       try{unlockAudio();}catch{}
@@ -357,7 +417,7 @@
       try { await download(); } catch {}
     }
   }
-  window.WortWegAudio = {speak, speakAsync, cancel:cancelSpeech, hasMyanmarVoice:()=>Boolean(myanmarVoice()), downloadMyanmarPack, download: () => download({show: true}), getStatus,
+  window.WortWegAudio = {speak, speakAsync, cancel:cancelSpeech, hasMyanmarVoice:()=>Boolean(myanmarVoice()), downloadMyanmarPack, downloadGermanPack, germanIPA, download: () => download({show: true}), getStatus,
     test: () => speak('Guten Tag. Willkommen bei WortWeg.'), hasGermanVoice: () => Boolean(germanVoice())};
   window.addEventListener('appinstalled', () => download({show: true}).catch(() => {}));
   window.addEventListener('online', () => {

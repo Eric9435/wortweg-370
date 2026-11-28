@@ -1,0 +1,35 @@
+name: Build German neural vocabulary audio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-german-neural.py'
+      - '.github/workflows/german-neural.yml'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wortweg-german-neural
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y lame espeak-ng
+          python -m pip install piper-tts huggingface_hub
+      - name: Generate and publish preview
+        run: |
+          python scripts/build-german-neural.py --out "$RUNNER_TEMP/de-preview" --sample
+          bash scripts/publish-german-neural.sh "$RUNNER_TEMP/de-preview"
+          git worktree remove --force "$RUNNER_TEMP/german-publish"
+      - name: Generate and publish full vocabulary
+        run: |
+          python scripts/build-german-neural.py --out "$RUNNER_TEMP/de-full"
+          bash scripts/publish-german-neural.sh "$RUNNER_TEMP/de-full"
