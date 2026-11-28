@@ -18,9 +18,10 @@ const caches={
 };
 let offline=false;
 const requests=[];
-const fetch=async request=>{
+const fetch=async (request,options)=>{
  const url=typeof request==='string'?request:request.url;
  requests.push(url);
+ assert.equal(options?.cache,'no-store','Network refresh must bypass the HTTP cache');
  if(offline)throw Error('offline');
  return response(url===endpoint?2:3);
 };

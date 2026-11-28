@@ -256,7 +256,7 @@ async function home(browser,width){
     check('Bank chooser hides word list @'+width,await p.$eval('#wordList',el=>!el.getClientRects().length));
     await p.click('#ww-bank-level-chooser [data-level="B2"]');
     check('B2 opens a separate screen @'+width,await p.evaluate(()=>window.WortWegBank.getView()==='words'&&document.getElementById('ww-bank-level-chooser').hidden&&!!document.getElementById('wordList').getClientRects().length&&window.scrollY===0));
-    check('Only B2 entries are rendered @'+width,await p.$eval('#wordList .ww-bank-entry .badgetext',els=>els.length>0&&els.every(el=>el.textContent==='B2')));
+    check('Only B2 entries are rendered @'+width,await p.$eval('#wordList .ww-bank-entry',els=>els.length>0&&els.every(el=>el.dataset.level==='B2')));
     check('B2 complete list without pagination or controls @'+width,await p.evaluate(()=>{const s=window.WortWegBank.getSummary();return s.matches>100&&s.shown===s.matches&&document.querySelectorAll('#wordList .ww-bank-entry').length===s.matches&&!document.querySelector('#ww-bank-page-size,#ww-bank-goethe-filter,#ww-bank-more,.ww-goethe-bank-summary')&&!document.querySelector('#wordSearch').getClientRects().length}));
     await screenshot(p,'word-bank-b2-'+width);
     await p.evaluate(()=>window.WortWegBank.back());
