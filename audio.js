@@ -280,14 +280,16 @@
     try{store=await window.caches?.open(MY_CACHE);saved=await store?.match(address);if(saved&&path!=='manifest-v1.json')return saved;}catch{}
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
     try{
-      const response=await window.fetch(address,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-cache':'default'});
+      // A unique manifest URL bypasses both the service worker cache and stale CDN/browser responses.
+      const requestURL=path==='manifest-v1.json'?address+'?fresh='+Date.now():address;
+      const response=await window.fetch(requestURL,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-store':'default'});
       if(!response.ok)throw Error('Neural Myanmar audio is not available yet. Try again after the neural pack is published.');
       if(store)try{await store.put(address,response.clone());}catch{}
       return response;
     }catch(error){if(saved)return saved;throw error;}finally{clearTimeout(timeout);}
   }
-  async function myManifest(){
-    if(!myManifestPromise||Date.now()-myManifestTime>60000){myManifestTime=Date.now();myManifestPromise=(async()=>{
+  async function myManifest(force=false){
+    if(force||!myManifestPromise||Date.now()-myManifestTime>60000){myManifestTime=Date.now();myManifestPromise=(async()=>{
       const m=await (await myResource('manifest-v1.json')).json();
       if(m.version!==1||!m.entries||!m.shards)throw Error('Invalid Myanmar audio pack.');
       return m;
@@ -308,10 +310,13 @@
   }
   async function packedMyanmar(text,id,done){
     try{
-      const m=await myManifest();
+      let m=await myManifest();
       if(id!==speechId)return;
-      const entry=m.entries[myText(text)];
-      if(!entry)throw Error('Neural Myanmar audio has not been generated for this word yet.');
+      const key=myText(text);
+      if(!m.entries[key])m=await myManifest(true);
+      if(id!==speechId)return;
+      const entry=m.entries[key];
+      if(!entry)throw Error('Myanmar audio index is out of date or unavailable. Reconnect and reopen Listening.');
       const [path,offset,length]=entry;
       if(myLastShard!==path){const bytes=await(await myResource(path)).arrayBuffer();if(id!==speechId)return;myLastShard=path;myLastBytes=bytes;}
       if(id!==speechId)return;
@@ -334,14 +339,15 @@
     try{store=await window.caches?.open(DE_CACHE);saved=await store?.match(address);if(saved&&path!=='manifest-v1.json')return saved;}catch{}
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
     try{
-      const response=await window.fetch(address,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-cache':'default'});
+      const requestURL=path==='manifest-v1.json'?address+'?fresh='+Date.now():address;
+      const response=await window.fetch(requestURL,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-store':'default'});
       if(!response.ok)throw Error('German neural audio not published yet.');
       if(store)try{await store.put(address,response.clone());}catch{}
       return response;
     }catch(error){if(saved)return saved;throw error;}finally{clearTimeout(timeout);}
   }
-  async function deManifest(){
-    if(!deManifestPromise||Date.now()-deManifestTime>60000){
+  async function deManifest(force=false){
+    if(force||!deManifestPromise||Date.now()-deManifestTime>60000){
       deManifestTime=Date.now();
       deManifestPromise=(async()=>{const m=await(await deResource('manifest-v1.json')).json();if(m.version!==1||!m.entries)throw Error('Invalid German audio pack.');return m;})().catch(e=>{deManifestPromise=undefined;throw e;});
     }
@@ -360,8 +366,9 @@
   }
   async function packedGerman(text,id,done){
     try{
-      const m=await deManifest();if(id!==speechId)return;
-      const entry=m.entries[myText(text)];if(!entry)throw Error('German neural clip unavailable.');
+      let m=await deManifest();if(id!==speechId)return;
+      const key=myText(text);if(!m.entries[key])m=await deManifest(true);if(id!==speechId)return;
+      const entry=m.entries[key];if(!entry)throw Error('German neural clip unavailable.');
       const [path,offset,length]=entry;
       if(deLastShard!==path){const bytes=await(await deResource(path)).arrayBuffer();if(id!==speechId)return;deLastShard=path;deLastBytes=bytes;}
       if(id!==speechId)return;
