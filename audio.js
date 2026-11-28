@@ -276,14 +276,15 @@
   async function myResource(path){
     const address=MY_ROOT+path;
     let store;
-    try{store=await window.caches?.open(MY_CACHE);const saved=await store?.match(address);if(saved)return saved;}catch{}
+    let saved;
+    try{store=await window.caches?.open(MY_CACHE);saved=await store?.match(address);if(saved&&path!=='manifest-v1.json')return saved;}catch{}
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
     try{
-      const response=await window.fetch(address,{signal:controller.signal,credentials:'omit'});
-      if(!response.ok)throw Error('Myanmar audio pack is not available yet. Try again online.');
+      const response=await window.fetch(address,{signal:controller.signal,credentials:'omit',cache:path==='manifest-v1.json'?'no-cache':'default'});
+      if(!response.ok)throw Error('Myanmar audio pack has not been published or is temporarily unavailable.');
       if(store)try{await store.put(address,response.clone());}catch{}
       return response;
-    }finally{clearTimeout(timeout);}
+    }catch(error){if(saved)return saved;throw error;}finally{clearTimeout(timeout);}
   }
   async function myManifest(){
     if(!myManifestPromise)myManifestPromise=(async()=>{

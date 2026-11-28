@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/myanmar-pack"
           docker run --rm -e PROVIDER -e AZURE_SPEECH_KEY -e AZURE_SPEECH_REGION -v "$PWD:/src:ro" -v "$RUNNER_TEMP/myanmar-pack:/out" -w /src debian:trixie-slim sh -ec 'apt-get update -qq && apt-get install -y --no-install-recommends espeak-ng lame python3 ca-certificates >/dev/null && python3 scripts/build-myanmar-audio.py --out /out --provider "$PROVIDER"'
-      - name: Publish completed immutable audio shards
+      - name: Publish playable audio shards
         run: |
           git config user.name "WortWeg Audio Builder"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -45,5 +45,6 @@ jobs:
           fi
           cp "$RUNNER_TEMP/myanmar-pack/"* "$RUNNER_TEMP/myanmar-publish/"
           cd "$RUNNER_TEMP/myanmar-publish"
-          git add -- manifest-v1.json README.md pack-*.bin
+          git add -- manifest-v1.json failures-v1.json README.md pack-*.bin
           if git diff --cached --quiet; then echo 'Audio unchanged'; else git commit -m 'Publish complete Myanmar vocabulary audio'; git push origin HEAD:refs/heads/myanmar-audio; fi
+          python3 -c 'import json; m=json.load(open("manifest-v1.json")); print("Published", m["uniqueTranslations"], "of", m["requestedTranslations"], "unique translations; missing",m["failedTranslations"])'
