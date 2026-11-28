@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/build-neural-myanmar.py'
+      - 'scripts/fetch-nara-model.py'
       - '.github/workflows/myanmar-neural.yml'
   workflow_dispatch:
 permissions:
@@ -26,7 +27,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y lame espeak-ng
           python -m pip install huggingface_hub
-          hf download YeeNyunn/nara-mini-v1 --revision 3bb6734 --include 'onnx/shoon/*' 'frontend/**' 'synthesize.py' 'requirements.txt' 'LICENSE' 'NOTICE' --local-dir "$RUNNER_TEMP/nara"
+          python scripts/fetch-nara-model.py "$RUNNER_TEMP/nara"
           python -m pip install -r "$RUNNER_TEMP/nara/requirements.txt"
       - name: Generate A1-C2 preview
         run: python scripts/build-neural-myanmar.py --model "$RUNNER_TEMP/nara" --out "$RUNNER_TEMP/neural" --sample
@@ -49,7 +50,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y lame espeak-ng
           python -m pip install huggingface_hub
-          hf download YeeNyunn/nara-mini-v1 --revision 3bb6734 --include 'onnx/shoon/*' 'frontend/**' 'synthesize.py' 'requirements.txt' 'LICENSE' 'NOTICE' --local-dir "$RUNNER_TEMP/nara"
+          python scripts/fetch-nara-model.py "$RUNNER_TEMP/nara"
           python -m pip install -r "$RUNNER_TEMP/nara/requirements.txt"
       - name: Generate neural speech part
         run: python scripts/build-neural-myanmar.py --model "$RUNNER_TEMP/nara" --out "$RUNNER_TEMP/neural" --part ${{ matrix.part }} --parts 8
