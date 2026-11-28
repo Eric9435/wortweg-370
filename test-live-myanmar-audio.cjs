@@ -8,7 +8,8 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
  const response=await fetch(PACK+'manifest-v1.json',{cache:'no-cache'});
  assert.ok(response.ok,'Live neural pack is published');
  const m=await response.json();
- assert.ok(Object.keys(m.entries).length>=120,'At least 120 real preview entries');
+ assert.equal(m.sample,false,'Full audio pack required');
+ assert.equal(m.failedTranslations,0,'No failed audio generation');
  assert.match(m.provider,/Nara/);
  const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
  try{
@@ -54,8 +55,18 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
     const t=String(word.mm||word.my).trim().normalize('NFC');
     const before=window.__wwAudioTrace.length;
     const ok=await window.WortWegAudio.speakAsync(t,'my','neural');
+    await new Promise(r=>setTimeout(r,80));
     const audio=window.__wwAudioTrace[before];
     samples.push({level,word:word.de,my:t,ok,audio});
+   }
+   for(const name of ['Anlage entwickeln','die Anwendung']){
+    const word=words.find(w=>w.de===name);if(!word)throw Error('Missing regression word '+name);
+    const t=String(word.mm||word.my||'').trim().normalize('NFC');
+    if(!entries[t])throw Error('Missing audio entry '+name);
+    const before=window.__wwAudioTrace.length;
+    const ok=await window.WortWegAudio.speakAsync(t,'my','neural');
+    await new Promise(r=>setTimeout(r,80));
+    samples.push({level:'B1 regression',word:name,my:t,ok,audio:window.__wwAudioTrace[before]});
    }
    return samples;
   },m.entries);
@@ -70,6 +81,7 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
   const offline=await page.evaluate(async t=>{
    const before=window.__wwAudioTrace.length;
    const ok=await window.WortWegAudio.speakAsync(t,'my','neural');
+   await new Promise(r=>setTimeout(r,80));
    return {ok,audio:window.__wwAudioTrace[before]};
   },offlineWord);
   assert.ok(offline.ok&&offline.audio?.ended&&offline.audio.peak>0.001);
