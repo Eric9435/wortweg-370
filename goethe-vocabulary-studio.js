@@ -4,7 +4,7 @@ const node=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textCo
 const norm=s=>String(s||'').normalize('NFC').replace(/\s+/g,' ').trim();
 const fold=s=>norm(s).toLocaleLowerCase('de');
 const short=(s,n)=>typeof s==='string'?s.slice(0,n):'';
-let pack=null,notes={},progress={},entries=[],page=1,filtered=[],session=null,main=new Map(),noun=new Map(),verbs=new Map(),verbMy=new Map(),catalogReady=false;
+let pack=null,notes={},progress={},entries=[],page=1,filtered=[],session=null,main=new Map(),noun=new Map(),verbs=new Map(),verbMy=new Map(),verbEn=new Map(),catalogReady=false;
 function valid(p){return p&&p.schema==='wortweg-private-goethe-v1'&&Array.isArray(p.entries)&&p.entries.length>0&&p.entries.length<=5000&&p.entries.every(r=>typeof r.de==='string'&&r.de.trim()&&r.de.length<=120&&Number.isInteger(r.page)&&r.page>=8&&r.page<=102)}
 function serialize(){return {pack,notes,progress}}
 function persist(){try{localStorage.setItem(key,JSON.stringify(serialize()));return true}catch{$('status').textContent='Storage unavailable or full. Export your personal progress before closing.';return false}}
@@ -12,11 +12,12 @@ function restore(){try{const s=JSON.parse(localStorage.getItem(key)||'null');if(
 function byKey(map,k,v){if(!map.has(k))map.set(k,v)}
 async function loadJSON(path){try{const r=await fetch(path);return r.ok?await r.json():null}catch{return null}}
 async function catalog(){
- const [html,v,m]=await Promise.all([fetch('./index.html').then(r=>r.ok?r.text():'').catch(()=>''),loadJSON('./assets/german-verbs-lifetime.json'),loadJSON('./assets/german-verbs-myanmar.json')]);
+ const [html,v,m,...glosses]=await Promise.all([fetch('./index.html').then(r=>r.ok?r.text():'').catch(()=>''),loadJSON('./assets/german-verbs-lifetime.json'),loadJSON('./assets/german-verbs-myanmar.json'),...Array.from({length:6},(_,i)=>loadJSON('./assets/verb-lifetime-0'+i+'.json'))]);
  try{const b=JSON.parse(html.match(/<script\s+type="application\/json"\s+id="data">([\s\S]*?)<\/script>/)[1]);for(const w of b.bank||[])byKey(main,norm(w.de),w);catalogReady=main.size>0}catch{}
  for(const w of window.WortWegNounExpansion?.entries||[])byKey(noun,norm(w.de),w);
  for(const w of v?.rows||[])byKey(verbs,norm(w[0]),w);
  for(const w of m?.rows||[])byKey(verbMy,norm(w[0]),w[1]);
+ for(const g of glosses)for(const w of g?.entries||[])if(typeof w[3]==='string'&&w[3].trim())byKey(verbEn,norm(w[0]),w[3]);
  rebuild();if(pack)render();
 }
 function rebuild(){
@@ -28,8 +29,8 @@ function rebuild(){
  const verbKey=de.replace(/^sich /,'');const v=verbs.get(verbKey);
  const local=Object.hasOwn(notes,id)?notes[id]:{};
  const mm=base?.mm||base?.my||n?.my||verbMy.get(verbKey)||'';
- const en=base?.en||n?.en||'';
- entries.push({id,de,page:raw.page,forms:short(raw.forms,400),example:short(raw.example,1800),group:!!raw.group,existing:!!base,en:local.en??en,my:local.my??mm,level:base?.level||n?.level||'B1 reference',verb:v?{v1:v[0],v2:v[1],v3:v[2],aux:v[3]}:null,source:base?'WortWeg main bank':n?'WortWeg noun expansion':v?'WortWeg verb reference':'New reference entry',mySource:local.my!==undefined?'Personal note':base?.mm||base?.my?'Main bank':n?.my?'Noun expansion':mm?'Machine-assisted verb gloss · verify':'Not available',enSource:local.en!==undefined?'Personal note':en?'Existing WortWeg glossary':'Not available'});
+ const en=base?.en||n?.en||verbEn.get(verbKey)||'';
+ entries.push({id,de,page:raw.page,forms:short(raw.forms,400),example:short(raw.example,1800),group:!!raw.group,existing:!!base,en:local.en??en,my:local.my??mm,level:base?.level||n?.level||'B1 reference',verb:v?{v1:v[0],v2:v[1],v3:v[2],aux:v[3]}:null,source:base?'WortWeg main bank':n?'WortWeg noun expansion':v?'WortWeg verb reference':'New reference entry',mySource:local.my!==undefined?'Personal note':base?.mm||base?.my?'Main bank':n?.my?'Noun expansion':mm?'Machine-assisted verb gloss · verify':'Not available',enSource:local.en!==undefined?'Personal note':base?.en||n?.en?'Existing WortWeg glossary':en?'Verb dictionary gloss · verify':'Not available'});
  }
 }
 function stat(label,value){const d=node('div','','stat');d.append(node('strong',String(value)),node('span',label,'muted'));return d}
@@ -50,7 +51,7 @@ function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.fl
 function start(mode){let pool=mode==='mcq'?filtered.filter(r=>r.en&&r.my):filtered;if(!pool.length)return;session={mode,pool:shuffle(pool).sort((a,b)=>Number(!!progress[a.id]?.known)-Number(!!progress[b.id]?.known)),i:0,revealed:false};$('practice').hidden=false;draw();$('practice').scrollIntoView({block:'start'});}
 function draw(){const card=$('card');card.replaceChildren();if(!session)return;const r=session.pool[session.i];if(!r){card.append(node('h2','Session complete'),node('p','Your practice history is saved locally.'));$('reveal').disabled=$('miss').disabled=$('know').disabled=true;return}
  $('practiceCount').textContent=(session.i+1)+' / '+session.pool.length+' · '+(session.mode==='mcq'?'Multiple choice':'Flashcards');card.append(node('span','Goethe B1 · p. '+r.page,'badge'),node('h2',r.de));const audio=node('button','Hear German');audio.onclick=()=>speak(r.de);card.append(audio);$('reveal').disabled=false;$('know').disabled=$('miss').disabled=true;
- if(session.mode==='mcq'){const alternatives=shuffle(entries.filter(x=>x.en&&x.en!==r.en)).filter((x,i,a)=>a.findIndex(y=>y.en===x.en)===i).slice(0,3);const opts=shuffle([r,...alternatives]);const choices=node('div','','actions');for(const o of opts){const b=node('button',o.en);b.onclick=()=>{for(const t of choices.children)t.disabled=true;card.append(node('p',o.id===r.id?'Correct ✓':'Review: '+r.en));record(r,o.id===r.id);session.revealed=true;$('know').disabled=$('miss').disabled=false;$('reveal').disabled=true;answer(r)};choices.append(b)}card.append(choices);$('reveal').disabled=true;}
+ if(session.mode==='mcq'){const alternatives=shuffle(entries.filter(x=>x.en&&x.en!==r.en)).filter((x,i,a)=>a.findIndex(y=>y.en===x.en)===i).slice(0,3);const opts=shuffle([r,...alternatives]);const choices=node('div','','actions');for(const o of opts){const b=node('button',o.en);b.onclick=()=>{for(const t of choices.children)t.disabled=true;card.append(node('p',o.id===r.id?'Correct ✓':'Review: '+r.en));session.revealed=true;$('know').disabled=$('miss').disabled=false;$('reveal').disabled=true;answer(r)};choices.append(b)}card.append(choices);$('reveal').disabled=true;}
 }
 function answer(r){$('card').append(node('p','English: '+(r.en||'Not yet supplied')),node('p','Myanmar: '+(r.my||'Not yet supplied')),node('p',r.forms||r.de));if(r.example)$('card').append(node('p',r.example,'muted'));}
 function next(known){if(!session||!session.revealed)return;const r=session.pool[session.i];if(!r)return;record(r,known);session.i++;session.revealed=false;draw();stats();}
