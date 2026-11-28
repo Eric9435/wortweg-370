@@ -48,14 +48,23 @@ for(const lv of ['A1','A2','B1','B2','C1','C2','ALL']){
  assert.equal(visible().length,0);
 }
 pickLevel('B1');
+let autoCalls=[];w.WortWegAudio.speakAsync=(value,lang)=>{autoCalls.push([value,lang]);return new Promise(()=>{});};w.WortWegAudio.cancel=()=>{};
 $('ww-bank-listen').click();
 assert.equal($('ww-bank-player').hidden,false);
-assert.ok($('ww-bank-player').textContent.includes('Myanmar voice is not detected'));
-assert.ok($('ww-bank-player').textContent.includes('Myanmar offline audio'));
-assert.equal(w.document.querySelector('.ww-bank-player-de').textContent,bank.find(x=>x.level==='B1').de);
-assert.equal($('ww-bank-player').querySelector('select').value,'all');
-$('ww-bank-player').querySelector('[aria-label="Close listening player"]').click();
+assert.ok(w.document.body.classList.contains('ww-bank-listening-open'));
+const sample=bank.find(x=>x.level==='B1');
+assert.equal(w.document.querySelector('.ww-bank-player-de').textContent,sample.de);
+assert.equal(w.document.querySelector('.ww-bank-player-my').textContent,sample.mm||sample.my||'');
+assert.equal(w.document.querySelector('.ww-bank-player-en').textContent,sample.en||'');
+assert.deepEqual([...w.document.querySelector('.ww-bank-player-stage').children].map(el=>el.lang),['de','my','en']);
+assert.equal($('ww-bank-player').querySelectorAll('button').length,1);
+assert.equal($('ww-bank-player').querySelector('select'),null);
+assert.equal($('ww-listen-prefs').querySelector('select').value,'all');
+assert.deepEqual(autoCalls,[[sample.de,'de']]);
+assert.equal(w.WortWegBank.back(),true);
 assert.equal($('ww-bank-player').hidden,true);
+assert.equal(w.WortWegBank.getView(),'words');
+assert.equal(w.document.body.classList.contains('ww-bank-listening-open'),false);
 const spoken=visible()[0];spoken.querySelector('button').click();
 assert.equal(lastSpoken,bank.find(x=>String(x.id)===spoken.dataset.wordId).de);
 w.WortWegBank.back();
