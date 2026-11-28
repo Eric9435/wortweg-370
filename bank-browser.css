@@ -49,3 +49,25 @@
  #bank .ww-goethe-bank-summary{padding:9px 12px;margin:6px 0 10px}
  #bank .ww-bank-entry{gap:8px}
 }
+
+/* Navigation is a screen switch, not an anchor to a list below the menu. */
+#bank[data-ww-bank-view="levels"] > :not(.ww-level-chooser):not(.ww-page-nav){display:none!important}
+#bank[data-ww-bank-view="words"] > .ww-level-chooser,#bank .ww-level-detail-heading[hidden]{display:none!important}
+#bank[data-ww-bank-view="words"] label:has(> #bankLevel),#bank[data-ww-bank-view="words"] #bankLevel{display:none!important}
+.ww-level-chooser{padding:10px 0}
+.ww-level-chooser h2,.ww-level-detail-heading h2{margin:0 0 7px;font-size:21px;color:var(--txt,#18263e)}
+.ww-level-chooser p{margin:0 0 14px}
+.ww-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ww-level-card{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:4px;white-space:normal!important;text-align:left;width:100%;min-height:84px;padding:12px!important;background:var(--panel,#fff)!important;color:var(--txt,#18263e)!important;border:1px solid var(--line,#d6dfed)!important;border-radius:13px!important;font:inherit;cursor:pointer}
+.ww-level-card strong{font-size:20px;line-height:1.2}
+.ww-level-card span,.ww-level-card small{font-size:12px;color:var(--muted,#68788f)}
+.ww-level-card:focus-visible{outline:2px solid #287bb0;outline-offset:2px}
+.ww-level-wide{grid-column:1/-1;min-height:48px;color:#92400e!important}
+.ww-level-detail-heading{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.ww-level-detail-heading h2{margin:0}
+#seen[data-ww-level-view="levels"] > :is(.ww-seen-history-header,.ww-seen-filters,#ww-seen-results,.ww-seen-table-wrap,#ww-seen-empty,#ww-seen-more,.ww-seen-footnote,.ww-level-detail-heading){display:none!important}
+#seen[data-ww-level-view="words"] > :is(.ww-seen-heading,#ww-seen-page-overview,#ww-seen-levels,.ww-level-chooser){display:none!important}
+#seen[data-ww-level-view="words"] label:has(> #ww-seen-level){display:none!important}
+#ww-curriculum[data-ww-level-view="levels"] > :is(.ww-cl-filters,#ww-cl-count,.ww-cl-table-wrap,.ww-level-detail-heading){display:none!important}
+#ww-curriculum[data-ww-level-view="words"] > :is(#ww-cl-summary,.ww-level-chooser){display:none!important}
+#ww-curriculum[data-ww-level-view="words"] label:has(> #ww-cl-level){display:none!important}

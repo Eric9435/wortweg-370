@@ -68,7 +68,7 @@
  list.after(footer,more);
  counter.setAttribute('role','status');counter.setAttribute('aria-live','polite');
  function pages(){return Math.max(1,Math.ceil(state.matches.length/Number(state.mode||100)));}
- function go(page){if(state.mode==='continuous')return;state.page=Math.max(1,Math.min(pages(),page));paint();toolbar.scrollIntoView?.({block:'nearest'});}
+ function go(page){if(state.mode==='continuous')return;state.page=Math.max(1,Math.min(pages(),page));paint();window.scrollTo?.(0,0);}
  jump.addEventListener('change',()=>{
   const n=Number(jump.value);if(Number.isSafeInteger(n))go(n);else jump.value=String(state.page);
  });
@@ -157,8 +157,35 @@
  // The legacy handlers still call showBank on navigation; showBank delegates
  // to this renderer. Re-bind filter changes to avoid the original 70-word cap.
  search.oninput=()=>render(true);
- level.onchange=()=>render(true);
- window.WortWegBank={render:()=>render(),getSummary:()=>({total:words.length,matches:state.matches.length,
+ // The level chooser and the selected word list are distinct app screens.
+ const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
+ chooser.append(make('h2','','Choose vocabulary level'),make('p','muted','Open a level to browse only its words.'));
+ const grid=make('div','ww-level-grid');
+ const options=[['A1','Foundation'],['A2','Everyday German'],['B1','Independent'],['B2','Upper intermediate'],['C1','Advanced'],['C2','Mastery'],['ALL','All vocabulary']];
+ for(const [lv,title] of options){
+  const count=lv==='ALL'?words.length:words.filter(w=>w.level===lv).length;
+  const b=button('',()=>openLevel(lv));b.classList.add('ww-level-card');b.dataset.level=lv;
+  b.append(make('strong','',lv==='ALL'?'All levels':lv),make('span','',title),make('small','',fmt(count)+' entries'));grid.append(b);
+ }
+ const official=button('Goethe B1 · official matches',()=>{examFilter.value='official';openLevel('ALL',true)});
+ official.classList.add('ww-level-card','ww-level-wide');grid.append(official);chooser.append(grid);
+ section.prepend(chooser);
+ const detailHeading=make('div','ww-level-detail-heading');detailHeading.id='ww-bank-detail-heading';
+ const detailBack=button('‹ All levels',()=>showLevels());const detailTitle=make('h2','','Vocabulary');
+ detailHeading.append(detailBack,detailTitle);chooser.after(detailHeading);
+ function showLevels(resetScroll=true){
+  section.dataset.wwBankView='levels';chooser.hidden=false;detailHeading.hidden=true;
+  if(resetScroll){window.scrollTo?.(0,0);window.WortWegPageNavigation?.refresh?.();}
+ }
+ function openLevel(lv,keepExam=false){
+  level.value=lv;if(!keepExam)examFilter.value='all';search.value='';
+  section.dataset.wwBankView='words';chooser.hidden=true;detailHeading.hidden=false;
+  detailTitle.textContent=examFilter.value==='official'?'Goethe B1 vocabulary':(lv==='ALL'?'All vocabulary':lv+' vocabulary');
+  render(true);window.scrollTo?.(0,0);window.WortWegPageNavigation?.refresh?.();
+ }
+ level.onchange=()=>openLevel(level.value,true);
+ if(goetheDirect)openLevel('ALL',true);else showLevels(false);
+ window.WortWegBank={render:()=>render(),openLevel,showLevels,back:()=>{if(section.dataset.wwBankView!=='words')return false;showLevels();return true;},getView:()=>section.dataset.wwBankView,getSummary:()=>({total:words.length,matches:state.matches.length,
   page:state.page,pages:state.mode==='continuous'?null:pages(),shown:state.mode==='continuous'?state.loaded:
    Math.max(0,Math.min(Number(state.mode),state.matches.length-(state.page-1)*Number(state.mode))),
   mode:state.mode,goetheFilter:examFilter.value,goetheMatched:goetheMatches.length,goetheUnique}),getGoetheSummary:()=>({matchedRecords:goetheMatches.length,uniqueEntries:goetheUnique,totalRecords:words.length}),getGoethePage:goethePage};

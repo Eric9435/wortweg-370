@@ -12,6 +12,8 @@
  function trackRoute(){
    const id=visibleMain()?.id;
    if(!id||lastRoute===id)return;
+   if(lastRoute==='bank'&&id!=='bank')window.WortWegBank?.showLevels?.(false);
+   if(lastRoute==='seen'&&id!=='seen')window.WortWegSeenWords?.showLevels?.(false);
    const prev=routeStack[routeStack.length-2];
    if(prev===id)routeStack.pop();
    else if(routeStack[routeStack.length-1]!==id)routeStack.push(id);
@@ -55,6 +57,8 @@
    }
    if(source==='flashcards'){modalClose();return;}
    const active=visibleMain();
+   if(active?.id==='bank'&&window.WortWegBank?.back?.())return;
+   if(active?.id==='seen'&&window.WortWegSeenWords?.back?.())return;
    if(active?.id==='quiz'){navigate('study');return;}
    if(active?.id==='settings'&&document.querySelector('#ww-settings-detail:not([hidden])')){
      if(clickExisting(document.getElementById('ww-settings-back')))return;
@@ -80,6 +84,8 @@
  };
  function titleFor(target,source){
   if(source!=='main')return source==='reader'?'Reading':source==='grammar'?'Grammar':'Flashcards';
+  if(target?.id==='bank'&&target.dataset.wwBankView==='words')return 'Vocabulary';
+  if(target?.id==='seen'&&target.dataset.wwLevelView==='words')return 'Word history';
   if(target?.id==='settings'){
    const detail=document.querySelector('#ww-settings-detail:not([hidden])');
    if(detail)return document.getElementById('ww-settings-heading')?.textContent?.trim()||'Settings';

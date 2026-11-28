@@ -26,6 +26,15 @@ const clickLabel=label=>{
  assert.ok(b,'Control exists: '+label);b.click();
 };
 const change=(el,val,type='change')=>{el.value=val;el.dispatchEvent(new w.Event(type,{bubbles:true}));};
+assert.equal(w.WortWegBank.getView(),'levels','Word Bank opens its level chooser, not a long list');
+const pickLevel=lv=>$('ww-bank-level-chooser').querySelector('[data-level="'+lv+'"]').click();
+pickLevel('B2');
+assert.equal(w.WortWegBank.getView(),'words');
+assert.equal($('ww-bank-level-chooser').hidden,true);
+assert.ok([...visible()].every(row=>bank.find(x=>String(x.id)===row.dataset.wordId).level==='B2'));
+assert.equal(w.WortWegBank.back(),true);
+assert.equal(w.WortWegBank.getView(),'levels');
+pickLevel('ALL');
 assert.equal(summary().total,10876);
 assert.equal(summary().matches,10876);
 assert.equal(visible().length,100,'Initial view is paginated rather than capped at first 70');

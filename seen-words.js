@@ -211,6 +211,17 @@
  // the new menu option automatically uses the original navigation logic.
  const filters=['ww-seen-search','ww-seen-status','ww-seen-level','ww-seen-practice'];
  let cached=null,shown=50;
+ const levelSelect=$local('ww-seen-level');
+ const chooser=document.createElement('div');chooser.className='ww-level-chooser';
+ chooser.innerHTML='<h2>Choose word history level</h2><div class="ww-level-grid"></div>';
+ const detail=document.createElement('div');detail.className='ww-level-detail-heading';
+ const backButton=document.createElement('button');backButton.type='button';backButton.className='btn secondary';backButton.textContent='‹ All levels';backButton.onclick=()=>showLevels();
+ const detailTitle=document.createElement('h2');detail.append(backButton,detailTitle);
+ for(const opt of levelSelect.options){const b=document.createElement('button');b.type='button';b.className='ww-level-card';b.textContent=opt.textContent;b.dataset.level=opt.value;b.onclick=()=>openLevel(opt.value);chooser.querySelector('.ww-level-grid').append(b)}
+ $local('ww-seen-levels').after(chooser,detail);
+ function showLevels(reset=true){page.dataset.wwLevelView='levels';if(reset)window.scrollTo?.(0,0);}
+ function openLevel(lv){levelSelect.value=lv;page.dataset.wwLevelView='words';detailTitle.textContent=(lv==='all'?'All levels':lv)+' · Word history';shown=50;renderTable();window.scrollTo?.(0,0);}
+ showLevels(false);
  function statsHeader(node,{total,seen,remaining,pct,bankTotal,curatedTotal,liveTotal,expansionTotal}){
   node.replaceChildren();
   const row=text(node,'div','','ww-seen-overview-top');
@@ -482,5 +493,5 @@
  window.addEventListener('wortweg:grammar-ready',render);
  window.addEventListener('wortweg:grammar-changed',render);
  render();
- window.WortWegSeenWords={refresh:render,getSummary:()=>snapshot(),open:()=>{window.WortWeg.navigate('seen');render();}};
+ window.WortWegSeenWords={showLevels,openLevel,back:()=>{if(page.dataset.wwLevelView!=='words')return false;showLevels();return true;},refresh:render,getSummary:()=>snapshot(),open:()=>{window.WortWeg.navigate('seen');render();}};
 })();

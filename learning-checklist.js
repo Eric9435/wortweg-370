@@ -82,6 +82,12 @@ const css=document.createElement('style');css.textContent=`
 }
 `;document.head.append(css);dashboard.before(root);
 const $=id=>root.querySelector('#'+id);
+const chooser=document.createElement('div');chooser.className='ww-level-chooser';chooser.innerHTML='<h2>Choose learning level</h2><div class="ww-level-grid"></div>';
+const detail=document.createElement('div');detail.className='ww-level-detail-heading';const levelBack=document.createElement('button');levelBack.type='button';levelBack.className='btn secondary';levelBack.textContent='‹ All levels';levelBack.onclick=()=>showLevels();const detailTitle=document.createElement('h2');detail.append(levelBack,detailTitle);
+for(const opt of $('ww-cl-level').options){const b=document.createElement('button');b.type='button';b.className='ww-level-card';b.dataset.level=opt.value;b.textContent=opt.textContent;b.onclick=()=>openLevel(opt.value);chooser.querySelector('.ww-level-grid').append(b)}
+$('ww-cl-summary').after(chooser,detail);
+function showLevels(){root.dataset.wwLevelView='levels';window.scrollTo?.(0,0);}
+function openLevel(lv){$('ww-cl-level').value=lv;root.dataset.wwLevelView='words';detailTitle.textContent=(lv==='All'?'All levels':lv)+' · Learning checklist';render();window.scrollTo?.(0,0);}
 const account=()=>String(window.WortWegAccountSnapshot?.uid||'guest');
 const storageKey=()=> 'wortweg370-curriculum-v1:'+account();
 let state={};
@@ -126,9 +132,9 @@ function render(){
   actionCell.append(action);list.append(tr);
  }
 }
-function open(){load();dashboard.hidden=true;root.hidden=false;render();window.scrollTo({top:0,behavior:'instant'})}
+function open(){load();dashboard.hidden=true;root.hidden=false;showLevels();render();window.scrollTo({top:0,behavior:'instant'})}
 function close(){root.hidden=true;dashboard.hidden=false;window.scrollTo({top:0,behavior:'instant'})}
-$('ww-cl-back').addEventListener('click',close);
+$('ww-cl-back').addEventListener('click',()=>{if(root.dataset.wwLevelView==='words')showLevels();else close();});
 ['ww-cl-level','ww-cl-kind','ww-cl-status','ww-cl-query'].forEach(id=>$(id).addEventListener(id==='ww-cl-query'?'input':'change',render));
 window.addEventListener('wortweg:account',()=>{if(!root.hidden){load();render()}});
 window.WortWegChecklist={open,close};
