@@ -123,6 +123,8 @@ app.addEventListener('change',e=>{
  if(el.dataset.goal){saved.goals[lv]=saved.goals[lv]||{};saved.goals[lv][el.dataset.goal]=el.checked;save();renderLevel();window.scrollTo(0,y);return}
  if(el.dataset.topicFlag&&state.topic!==null){const k=lv+':'+state.topic;saved.flags[k]=saved.flags[k]||{};saved.flags[k][el.dataset.topicFlag]=el.checked;save();topicView();window.scrollTo(0,y);return}
 });
+// Keyboard navigation for the dedicated module menu; Enter/Space remain native.
+app.addEventListener('keydown',e=>{const current=e.target.closest?.('.goethe-module-card');if(!current)return;const cards=[...app.querySelectorAll('.goethe-module-card')];const i=cards.indexOf(current);let j;if(e.key==='ArrowRight'||e.key==='ArrowDown')j=(i+1)%cards.length;else if(e.key==='ArrowLeft'||e.key==='ArrowUp')j=(i+cards.length-1)%cards.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=cards.length-1;else return;e.preventDefault();cards[j]?.focus()});
 document.getElementById('back').addEventListener('click',backView);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.level)backView()});
 window.addEventListener('popstate',fromHash);
