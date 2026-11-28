@@ -114,7 +114,7 @@
     tools.setAttribute('title','Annotation tools');
     tools.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 11-11a2 2 0 0 0-3-3l-11 11L4 20Z"/><path d="m14.5 6.5 3 3"/></svg>';
     tools.addEventListener('click',openAnnotation);
-    bar.append(back,label,tools,close);
+    bar.append(back,label,tools);
    }else bar.append(back,label,close);
    return bar;
  }
