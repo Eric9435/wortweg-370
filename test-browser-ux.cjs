@@ -70,9 +70,9 @@ async function goethe(browser,width){
   await screenshot(p,'goethe-'+width);
   await p.click('.levelcard[data-level="A1"]');
   await p.waitForSelector('.goethe-module-card',{timeout:10000});
-  check('Goethe A1 seven-module screen @'+width,await p.$eval('.goethe-module-card',xs=>xs.length)===7);
+  check('Goethe A1 seven-module screen @'+width,await p.evaluate(()=>document.querySelectorAll('.goethe-module-card').length)===7);
   await p.click('[data-act="tab"][data-tab="topics"]');
-  check('Goethe topic screen replaces module menu @'+width,await p.$eval('.goethe-module-card',xs=>xs.length)===0);
+  check('Goethe topic screen replaces module menu @'+width,await p.evaluate(()=>document.querySelectorAll('.goethe-module-card').length)===0);
   check('Goethe A1 topic count @'+width,await p.$$eval('.topiccard',xs=>xs.length)===10);
   await p.click('[data-act="topic"][data-idx="0"]');
   check('Goethe topic writing field @'+width,!!await p.$('textarea[data-draft="topic"]'));
