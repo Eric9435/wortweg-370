@@ -14,6 +14,25 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
  const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||execFileSync('which',['google-chrome'],{encoding:'utf8'}).trim(),headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required','--disable-dev-shm-usage']});
  try{
   const page=await browser.newPage();
+  if(process.argv.includes('--full')){
+   await page.goto(BASE+'?audio-audit='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+   const bank=await page.evaluate(()=>JSON.parse(document.getElementById('data').textContent).bank);
+   const norm=t=>String(t||'').trim().normalize('NFC');
+   let failures=0;
+   for(const [lang,root] of [['de','https://raw.githubusercontent.com/Eric9435/wortweg-370/german-neural-audio/'],['my',PACK]]){
+    const manifest=await (await fetch(root+'manifest-v1.json?audit='+Date.now(),{cache:'no-store'})).json();
+    const keys=[...new Set(bank.map(w=>norm(lang==='de'?w.de:w.mm||w.my)))];
+    assert.equal(manifest.sample,false);assert.equal(manifest.failedTranslations,0);
+    const missing=keys.filter(k=>!manifest.entries[k]);assert.equal(missing.length,0,JSON.stringify(missing.slice(0,20)));
+    const groups={};for(const k of keys){const [sh,offset,length,ipa]=manifest.entries[k];if(lang==='de')assert.ok(ipa,k);(groups[sh]??=[]).push([k,offset,length]);}
+    let decoded=0,checked=0;const work=Object.entries(groups);let cursor=0;
+    await Promise.all(Array.from({length:6},async()=>{const p=await browser.newPage();try{await p.goto(BASE+'?audio-worker='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});while(cursor<work.length){const [sh,entries]=work[cursor++];const result=await p.evaluate(async({root,sh,entries,size})=>{
+      const errors=[];let passed=0;const res=await fetch(root+sh,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status+' '+sh);const bytes=await res.arrayBuffer();if(bytes.byteLength!==size)throw Error('Wrong shard size '+sh);const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');if(sh!=='pack-'+digest.slice(0,20)+'.bin')throw Error('Shard hash mismatch '+sh);const ctx=new OfflineAudioContext(1,1,22050);
+      for(const [word,o,n] of entries){try{if(o<0||n<100||o+n>bytes.byteLength)throw Error('Invalid byte range');const b=await ctx.decodeAudioData(bytes.slice(o,o+n));let peak=0;for(let ch=0;ch<b.numberOfChannels;ch++){for(const s of b.getChannelData(ch)){if(!Number.isFinite(s))throw Error('Non-finite samples');peak=Math.max(peak,Math.abs(s));}}if(b.duration<0.08||peak<0.0001)throw Error('Silent or too short');passed++;}catch(e){errors.push({word,error:String(e)});}}return {passed,errors};
+     },{root,sh,entries,size:manifest.shards[sh]});decoded+=result.passed;checked+=entries.length;failures+=result.errors.length;if(result.errors.length)console.error(lang,JSON.stringify(result.errors));if(checked%500<entries.length||checked===keys.length)console.log(lang,'decoded',decoded,'checked',checked,'expected',keys.length);}}finally{await p.close();}}));
+    console.log('FULL AUDIO AUDIT',JSON.stringify({lang,expected:keys.length,checked,decoded,failed:checked-decoded}));assert.equal(checked,keys.length);assert.equal(decoded,keys.length);
+   }assert.equal(failures,0);return;
+  }
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
   page.on('console',msg=>{if(msg.type()==='error')console.log('BROWSER',msg.text().slice(0,200))});
   await page.evaluateOnNewDocument(()=>{
@@ -33,7 +52,11 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
   });
   await page.goto(BASE+'?v=132&test=real-audio',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>window.WortWegAudio?.speakAsync&&window.WortWegBank?.openLevel&&document.querySelector('.ww-bank-player-en'),{timeout:60000});
-  await page.evaluate(()=>{window.WortWeg.navigate('bank');window.WortWegBank.openLevel('B1');});
+  await page.evaluate(()=>window.WortWeg.navigate('bank'));
+  await page.waitForFunction(()=>document.querySelector('#bank')?.getBoundingClientRect().height>0,{timeout:60000});
+  await page.evaluate(()=>window.WortWegBank.showLevels());
+  await page.waitForSelector('.ww-level-card[data-level="B1"]',{visible:true,timeout:30000});
+  await page.click('.ww-level-card[data-level="B1"]');
   await page.waitForSelector('#ww-bank-listen',{visible:true,timeout:30000});
   await page.$eval('#ww-bank-listen',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await page.click('#ww-bank-listen');
