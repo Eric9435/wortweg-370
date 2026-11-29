@@ -70,6 +70,50 @@ for(const [key,title] of Object.entries(labels)){
 pages.updates.innerHTML='<p id="ww-settings-update-placeholder" class="ww-settings-helper">App update notifications and installation are available in the Android app.</p>';
 pages.lessons.innerHTML='<p id="ww-settings-lessons-placeholder" class="ww-settings-helper">Your lessons remain available offline. Checking for updates requires an internet connection.</p>';
 pages.about.innerHTML='<p class="ww-settings-helper">Developed by <strong>innovateX</strong></p><p class="ww-settings-helper">Contact: <a href="mailto:ericscott.de@gmail.com">ericscott.de@gmail.com</a></p>';
+
+// A portable, read-only snapshot of this learner's supported local study data.
+// Explicit allowlist: never enumerate localStorage or include authentication tokens.
+function studySnapshot(){
+ const owner=String(window.WortWegAccountSnapshot?.uid||'guest');
+ const paths={
+  flashcards:'wortweg370-flashcards-v1-'+owner,
+  writing:'wortweg370-writing-v1-'+owner,
+  special:'wortweg370-special-vocabulary-v1:'+owner,
+  curriculum:'wortweg370-curriculum-v1:'+owner,
+  topicReading:'wortweg370-topic-reading-v1:'+owner,
+  expressions:'wortweg370-topic-expressions-v1:'+owner,
+  lessons:'wortweg370-live-progress-v1:'+owner,
+  grammar:'wortweg370-grammar-v1-'+owner,
+  lifetimeGrammar:'wortweg:lifetime-grammar:review:v1:'+owner,
+  memorized:'wortweg:lifetime-grammar:memorized:v1:'+owner,
+  lastReading:'wortweg370-long-reading-last:'+owner,
+  quizSession:'wortweg370-quiz-session-v1:'+owner,
+  quizCursor:'wortweg370-quiz-cursor-v1:'+owner,
+  listening:'wortweg-listening-resume-v1'+(owner==='guest'?'':':'+owner)
+ };
+ const records={};const unavailable=[];
+ for(const [name,path] of Object.entries(paths)){
+  try{const raw=localStorage.getItem(path);if(raw!==null)records[name]=JSON.parse(raw);}
+  catch{unavailable.push(name);}
+ }
+ // The core API returns the active quiz progress only. No account identifier is exported.
+ let core=null;try{core=window.WortWeg?.getProgress?.()||null;}catch{unavailable.push('core');}
+ return {format:'wortweg-study-snapshot',version:1,exportedAt:new Date().toISOString(),scope:'active learner; current device',core,records,unavailable};
+}
+const exportCard=document.createElement('div');exportCard.className='card';
+exportCard.innerHTML='<h3>Download study history</h3><p>Save a portable JSON copy of your supported local learning records. This does not include credentials or another account\'s records, and is not an automatic restore file. Some standalone modules and cloud-only records are not included.</p><button class="btn primary" type="button" id="ww-study-export">Download study history</button><p id="ww-study-export-status" role="status"></p>';
+pages.privacy.prepend(exportCard);
+$('ww-study-export').addEventListener('click',()=>{
+ const status=$('ww-study-export-status');
+ try{
+  const snapshot=studySnapshot();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='wortweg-study-history-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent='Study history download requested. Keep this file private.';
+ }catch{status.textContent='Download unavailable in this browser. Your study history has not been changed.';}
+});
+
 const existingBack=settings.querySelector(':scope > .ww-menu-back');
 settings.insertBefore(bar,existingBack||settings.firstChild);
 settings.insertBefore(hub,grid);
@@ -182,5 +226,5 @@ const accountSlot=$('ww-account-slot');
 if(accountSlot)new MutationObserver(renderIdentity).observe(accountSlot,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','src']});
 const email=$('ww-account-email');
 if(email)new MutationObserver(renderIdentity).observe(email,{childList:true,characterData:true,subtree:true});
-window.WortWegSettingsNavigation={openPage,openHub,getCurrent:()=>current};
+window.WortWegSettingsNavigation={openPage,openHub,getCurrent:()=>current,studySnapshot};
 })();
