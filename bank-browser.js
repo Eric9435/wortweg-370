@@ -19,9 +19,12 @@
  const fmt=n=>Number(n).toLocaleString('en-US');
  const state={matches:[],level:'ALL',exam:'all',searchView:false};
  const resumeKey='wortweg-listening-resume-v1';
- function savedListening(){try{return JSON.parse(localStorage.getItem(resumeKey)||'{}')||{};}catch{return {};}}
- function saveListening(){try{if(state.searchView||!queue[position])return;const all=savedListening();all[state.level+'|'+state.exam]={id:queue[position].id,updated:Date.now()};localStorage.setItem(resumeKey,JSON.stringify(all));}catch{}}
- function clearListening(){try{const all=savedListening();delete all[state.level+'|'+state.exam];localStorage.setItem(resumeKey,JSON.stringify(all));}catch{}}
+ const currentOwner=()=>String(window.WortWegAccountSnapshot?.uid||'guest');
+ const keyFor=owner=>owner==='guest'?resumeKey:resumeKey+':'+owner;
+ let sessionOwner='guest';
+ function savedListening(owner=currentOwner()){try{return JSON.parse(localStorage.getItem(keyFor(owner))||'{}')||{};}catch{return {};}}
+ function saveListening(){try{if(state.searchView||!queue[position])return;const all=savedListening(sessionOwner);all[state.level+'|'+state.exam]={id:queue[position].id,updated:Date.now()};localStorage.setItem(keyFor(sessionOwner),JSON.stringify(all));}catch{}}
+ function clearListening(){try{const all=savedListening(sessionOwner);delete all[state.level+'|'+state.exam];localStorage.setItem(keyFor(sessionOwner),JSON.stringify(all));}catch{}}
  const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
  const button=(label,fn)=>{const b=make('button','ww-bank-btn',label);b.type='button';b.addEventListener('click',fn);return b;};
  const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
@@ -121,7 +124,7 @@
  }
  function interrupt(){run++;playing=false;window.WortWegAudio?.cancel?.();}
  function openPlayer(){
-  if(!state.matches.length)return;interrupt();queue=state.matches.slice();
+  if(!state.matches.length)return;interrupt();sessionOwner=currentOwner();queue=state.matches.slice();
   first=position=Math.max(0,Math.min(queue.length-1,Math.floor(Number(startAt.value)||1)-1));
   end=length.value==='all'?queue.length:Math.min(queue.length,first+Number(length.value));
   prefs.open=false;previousFocus=document.activeElement;playerTitle.textContent=(state.exam==='official'?'Goethe B1':state.level==='ALL'?'All levels':state.level)+' · Listening';
@@ -161,6 +164,7 @@
   }catch(e){if(token!==run)return;saveListening();interrupt();status.textContent=e.message+' Close and use Resume last listening session to retry.';updatePlayer();}
  }
  window.addEventListener('pagehide',closePlayer);
+ window.addEventListener('wortweg:account',()=>{if(!player.hidden&&sessionOwner!==currentOwner())closePlayer();if(section.dataset.wwBankView==='words'){const saved=savedListening()[state.level+'|'+state.exam];resume.hidden=state.searchView||!state.matches.some(w=>w.id===saved?.id);}});
  player.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePlayer();}else if(e.key==='Tab'){e.preventDefault();exit.focus();}});
  function render(){
   const q=search.value.trim().toLocaleLowerCase();
