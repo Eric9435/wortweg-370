@@ -15,6 +15,7 @@ const prior={flashcards:{'b:1':{repetitions:1}},grammar:{a1:{mastered:true}}};
 const mine={flashcards:{'b:1':{repetitions:2}},grammar:{a1:{mastered:true}}};
 const their={flashcards:{'b:1':{repetitions:1},'b:2':{repetitions:4}},grammar:{a1:{mastered:true}}};
 assert.deepEqual(merge(prior,mine,their).flashcards,{'b:1':{repetitions:2},'b:2':{repetitions:4}});
+assert.deepEqual(merge({listening:{'B1|all':{id:7,updatedAt:10}}},{listening:{'B1|all':{finished:true,updatedAt:30}}},{listening:{'B1|all':{id:8,updatedAt:20}}}).listening,{'B1|all':{finished:true,updatedAt:30}},'A completed session must not resurrect on another device');
 let cloud={extraProgress:{records:{flashcards:{'b:2':{repetitions:4}},special:{learned:{k1:true}}}}},writes=0,offline=false;
 const readCloud=async()=>{if(offline)throw Error('offline');return copy(cloud);};
 const writeCloud=async(_,records)=>{if(offline)throw Error('offline');writes++;cloud.extraProgress={version:1,records:copy(records)};};
@@ -23,10 +24,14 @@ localStorage.setItem('wortweg370-grammar-v1-userA',JSON.stringify({a1:{mastered:
 localStorage.setItem('wortweg370-flashcards-v1-guest',JSON.stringify({'b:guest':{repetitions:7}}));
 localStorage.setItem('wortweg370-quiz-session-v1:userA',JSON.stringify({v:1,updatedAt:100,id:'resume-a',keys:['b:1','b:2'],i:1,score:1,wrong:[],label:'A1 · Word Bank',kind:'new',chosen:-1,locked:false,opts:[]}));
 localStorage.setItem('wortweg370-quiz-session-v1:guest',JSON.stringify({v:1,id:'private-guest',keys:['b:3'],i:0,score:0}));
+localStorage.setItem('wortweg-listening-resume-v1:userA',JSON.stringify({'B1|all':{id:1590,updatedAt:100}}));
+localStorage.setItem('wortweg-listening-resume-v1',JSON.stringify({'A1|all':{id:1,updatedAt:100}}));
 const sync=createExtraProgressSync({readCloud,writeCloud});
 (async()=>{
  sync.start('userA');await sync.sync();
  assert.equal(writes,1);
+ assert.equal(cloud.extraProgress.records.listening['B1|all'].id,1590);
+ assert.equal(cloud.extraProgress.records.listening['A1|all'],undefined,'Guest listening stays local');
  assert.equal(cloud.extraProgress.records.quizSession.id,'resume-a','Active Google profile uploads unfinished quiz');
  assert.equal(cloud.extraProgress.records.quizSession.i,1);
  assert.notEqual(cloud.extraProgress.records.quizSession.id,'private-guest','Guest quiz session stays local');
@@ -43,6 +48,7 @@ const sync=createExtraProgressSync({readCloud,writeCloud});
  result=JSON.parse(localStorage.getItem('wortweg370-flashcards-v1-userA'));
  assert.equal(result['b:1'].repetitions,2);assert.equal(result['b:2'].repetitions,4);
  assert.equal(JSON.parse(localStorage.getItem('wortweg370-quiz-session-v1:userA')).i,1,'Second device downloads exact quiz checkpoint');
+ assert.equal(JSON.parse(localStorage.getItem('wortweg-listening-resume-v1:userA'))['B1|all'].id,1590,'Second device resumes exact word');
  // An offline update is retained and uploaded after reconnection.
  result['b:3']={repetitions:6};localStorage.setItem('wortweg370-flashcards-v1-userA',JSON.stringify(result));
  let checkpoint=JSON.parse(localStorage.getItem('wortweg370-quiz-session-v1:userA'));checkpoint.i=2;checkpoint.updatedAt=200;
