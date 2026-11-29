@@ -73,9 +73,8 @@ pages.about.innerHTML='<p class="ww-settings-helper">Developed by <strong>innova
 
 // A portable, read-only snapshot of this learner's supported local study data.
 // Explicit allowlist: never enumerate localStorage or include authentication tokens.
-function studySnapshot(){
- const owner=String(window.WortWegAccountSnapshot?.uid||'guest');
- const paths={
+const activeStudyOwner=()=>String(window.WortWegAccountSnapshot?.uid||'guest');
+function studyPaths(owner){return {
   flashcards:'wortweg370-flashcards-v1-'+owner,
   writing:'wortweg370-writing-v1-'+owner,
   special:'wortweg370-special-vocabulary-v1:'+owner,
@@ -90,7 +89,9 @@ function studySnapshot(){
   quizSession:'wortweg370-quiz-session-v1:'+owner,
   quizCursor:'wortweg370-quiz-cursor-v1:'+owner,
   listening:'wortweg-listening-resume-v1'+(owner==='guest'?'':':'+owner)
- };
+ };}
+function studySnapshot(){
+ const owner=activeStudyOwner();const paths=studyPaths(owner);
  const records={};const unavailable=[];
  for(const [name,path] of Object.entries(paths)){
   try{const raw=localStorage.getItem(path);if(raw!==null)records[name]=JSON.parse(raw);}
@@ -101,8 +102,80 @@ function studySnapshot(){
  let core=null;try{const raw=localStorage.getItem('wortweg370-progress-v3:'+owner);if(raw!==null)core=JSON.parse(raw);}catch{unavailable.push('core');}
  return {format:'wortweg-study-snapshot',version:1,exportedAt:new Date().toISOString(),scope:'active learner; current device',core,records,unavailable};
 }
+
+// Non-destructive portability: restore missing records only. Never replace
+// existing progress, write auth keys, or automatically import another file.
+const recordObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const safeCount=x=>Number.isSafeInteger(x)&&x>=0;
+function validateStudyTree(value,depth=0){
+ if(depth>32)throw Error('Backup nesting exceeds the supported limit.');
+ if(value===null||typeof value==='boolean')return;
+ if(typeof value==='number'){if(!Number.isFinite(value))throw Error('Invalid numeric value.');return;}
+ if(typeof value==='string'){if(value.length>100000||/<[!/?a-zA-Z]|javascript\s*:/i.test(value))throw Error('Unsupported or unsafe backup text.');return;}
+ if(typeof value!=='object')throw Error('Unsupported backup data.');
+ for(const [key,child] of Object.entries(value)){
+  if(['__proto__','constructor','prototype'].includes(key)||key.length>500||/<[!/?a-zA-Z]/.test(key))throw Error('Unsafe backup key.');
+  validateStudyTree(child,depth+1);
+ }
+}
+function validateStudyBackup(data){
+ if(!recordObject(data)||data.format!=='wortweg-study-snapshot'||data.version!==1||!recordObject(data.records))throw Error('Select a WortWeg version 1 study history JSON file.');
+ if(JSON.stringify(data).length>5*1024*1024)throw Error('Backup exceeds the 5 MB limit.');
+ validateStudyTree(data);
+ const allowed=studyPaths('guest');
+ for(const [name,value] of Object.entries(data.records)){
+  if(!Object.prototype.hasOwnProperty.call(allowed,name))throw Error('Unsupported study record: '+name);
+  if(name==='lastReading'){if(!(safeCount(value)||typeof value==='string'&&/^\d+$/.test(value)))throw Error('Invalid reading position.');}
+  else if(!recordObject(value))throw Error('Invalid study record: '+name);
+ }
+ if(data.core!==null&&data.core!==undefined){
+  const p=data.core;
+  if(!recordObject(p)||!safeCount(p.answered)||!safeCount(p.correct)||p.correct>p.answered||!recordObject(p.items)||!recordObject(p.seen)||!Array.isArray(p.history))throw Error('Invalid quiz progress.');
+  if(!Object.values(p.items).every(x=>recordObject(x)&&safeCount(x.wrong)&&safeCount(x.streak)&&[x.de,x.en,x.mm].every(t=>t===undefined||typeof t==='string')&&[x.due,x.last].every(t=>t==null||typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t))))throw Error('Invalid saved quiz item.');
+  if(!Object.values(p.seen).every(x=>typeof x==='boolean'))throw Error('Invalid seen-word progress.');
+  if(!p.history.every(x=>recordObject(x)&&safeCount(x.correct)&&safeCount(x.total)&&x.correct<=x.total&&typeof x.date==='string'&&typeof x.label==='string'))throw Error('Invalid quiz history.');
+ }
+ return data;
+}
+function studyRestorePlan(data,owner=activeStudyOwner()){
+ validateStudyBackup(data);
+ if(!/^[a-zA-Z0-9_-]{1,128}$/.test(owner))throw Error('No supported learner profile.');
+ const paths=studyPaths(owner), candidates=[];
+ for(const [name,value] of Object.entries(data.records))candidates.push({name,key:paths[name],value});
+ if(data.core)candidates.push({name:'core',key:'wortweg370-progress-v3:'+owner,value:data.core});
+ const pending=[],skipped=[];
+ for(const item of candidates){
+  const old=localStorage.getItem(item.key);let empty=old===null;
+  if(old!==null)try{
+   const parsed=JSON.parse(old);
+   empty=item.name==='core'?recordObject(parsed)&&parsed.answered===0&&parsed.correct===0&&recordObject(parsed.items)&&Object.keys(parsed.items).length===0&&recordObject(parsed.seen)&&Object.keys(parsed.seen).length===0&&Array.isArray(parsed.history)&&parsed.history.length===0:recordObject(parsed)&&Object.keys(parsed).length===0;
+  }catch{}
+  if(empty)pending.push({...item,old});else skipped.push(item.name);
+ }
+ return {owner,pending,skipped};
+}
+function restoreStudyBackup(data,owner){
+ if(owner!==activeStudyOwner())throw Error('Account changed. Select the file again.');
+ const plan=studyRestorePlan(data,owner);
+ const written=[];
+ try{
+  for(const item of plan.pending){
+   if(localStorage.getItem(item.key)!==item.old)throw Error('Study history changed. Select the file again.');
+   localStorage.setItem(item.key,JSON.stringify(item.value));written.push(item);
+  }
+  if(plan.pending.some(x=>x.name==='core')){
+   const key='wortweg370-progress-written-v1:'+owner,old=localStorage.getItem(key);
+   localStorage.setItem(key,String(Date.now()));written.push({key,old});
+  }
+ }catch(error){
+  for(const item of written.reverse())try{if(item.old===null)localStorage.removeItem(item.key);else localStorage.setItem(item.key,item.old);}catch{}
+  throw Error('Restore could not finish. Check available device storage. No existing nonempty progress was replaced.');
+ }
+ return {restored:plan.pending.map(x=>x.name),skipped:plan.skipped};
+}
+
 const exportCard=document.createElement('div');exportCard.className='card';
-exportCard.innerHTML='<h3>Download study history</h3><p>Save a portable JSON copy of your supported local learning records. This does not include credentials or another account\'s records, and is not an automatic restore file. Some standalone modules and cloud-only records are not included.</p><button class="btn primary" type="button" id="ww-study-export">Download study history</button><p id="ww-study-export-status" role="status"></p>';
+exportCard.innerHTML='<h3>Download study history</h3><p>Save a portable JSON copy of your supported local learning records. This does not include credentials or another account\'s records, and can restore missing supported learning records. Some standalone modules and cloud-only records are not included.</p><button class="btn primary" type="button" id="ww-study-export">Download study history</button><p id="ww-study-export-status" role="status"></p><hr><h3>Restore study history</h3><p>Choose your own backup. Existing nonempty records are preserved; only missing or empty modules are restored into the current learner. For signed-in learners, supported records may sync to your account.</p><label for="ww-study-import">WortWeg JSON backup</label><input id="ww-study-import" type="file" accept=".json,application/json"><button class="btn primary" type="button" id="ww-study-restore" disabled>Restore missing records</button><p id="ww-study-restore-status" role="status"></p>';
 pages.privacy.prepend(exportCard);
 $('ww-study-export').addEventListener('click',()=>{
  const status=$('ww-study-export-status');
@@ -114,6 +187,38 @@ $('ww-study-export').addEventListener('click',()=>{
   status.textContent='Study history download requested. Keep this file private.';
  }catch{status.textContent='Download unavailable in this browser. Your study history has not been changed.';}
 });
+
+
+let selectedBackup=null,selectedOwner=null,restoreBusy=false;
+const importInput=$('ww-study-import'),restoreButton=$('ww-study-restore'),restoreStatus=$('ww-study-restore-status');
+function resetImport(){selectedBackup=null;selectedOwner=null;restoreButton.disabled=true;}
+let importSerial=0;
+importInput.addEventListener('change',async()=>{
+ const serial=++importSerial;resetImport();
+ const file=importInput.files?.[0];if(!file){restoreStatus.textContent='';return;}
+ try{
+  if(file.size>5*1024*1024)throw Error('Backup exceeds the 5 MB limit.');
+  const owner=activeStudyOwner(),data=validateStudyBackup(JSON.parse(await file.text()));
+  if(serial!==importSerial)return;
+  if(owner!==activeStudyOwner())throw Error('Account changed. Select the file again.');
+  const plan=studyRestorePlan(data,owner);selectedBackup=data;selectedOwner=owner;
+  restoreStatus.textContent=plan.pending.length+' module(s) can be restored; '+plan.skipped.length+' existing module(s) will be preserved.';
+  restoreButton.disabled=!plan.pending.length;
+ }catch(error){if(serial===importSerial)restoreStatus.textContent=String(error.message||error);}
+});
+restoreButton.addEventListener('click',()=>{
+ if(restoreBusy||!selectedBackup)return;
+ if(!window.confirm('Restore missing study records into the current learner and reload the app? Existing nonempty records will not be overwritten.'))return;
+ restoreBusy=true;restoreButton.disabled=true;
+ try{
+  const result=restoreStudyBackup(selectedBackup,selectedOwner);resetImport();
+  restoreStatus.textContent=result.restored.length+' module(s) restored. '+result.skipped.length+' existing module(s) preserved. Reloading…';
+  // Reload the app so every module initializes from persisted account data.
+  window.location.reload();
+ }catch(error){restoreStatus.textContent=String(error.message||error);resetImport();}
+ finally{restoreBusy=false;}
+});
+window.addEventListener('wortweg:account',()=>{if(selectedOwner!==null&&selectedOwner!==activeStudyOwner()){++importSerial;resetImport();importInput.value='';restoreStatus.textContent='Account changed. Select your backup again.';}});
 
 const existingBack=settings.querySelector(':scope > .ww-menu-back');
 settings.insertBefore(bar,existingBack||settings.firstChild);
@@ -227,5 +332,5 @@ const accountSlot=$('ww-account-slot');
 if(accountSlot)new MutationObserver(renderIdentity).observe(accountSlot,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','src']});
 const email=$('ww-account-email');
 if(email)new MutationObserver(renderIdentity).observe(email,{childList:true,characterData:true,subtree:true});
-window.WortWegSettingsNavigation={openPage,openHub,getCurrent:()=>current,studySnapshot};
+window.WortWegSettingsNavigation={openPage,openHub,getCurrent:()=>current,studySnapshot,studyRestorePlan,restoreStudyBackup};
 })();
