@@ -12,6 +12,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate every trilingual vocabulary record
         run: python3 scripts/audit-vocab.py
+      - name: Export full CEFR language review queue
+        run: python3 scripts/export-language-review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vocabulary-language-review-queue
+          path: qa-review/
+          if-no-files-found: error
       - name: Check JavaScript, manifest, and account persistence hooks
         run: |
           node --check sw.js
