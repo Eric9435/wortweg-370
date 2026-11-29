@@ -50,14 +50,14 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
    // Force the app's downloadable German path rather than relying on a headless OS voice.
    if(window.speechSynthesis)Object.defineProperty(window.speechSynthesis,'getVoices',{value:()=>[]});
   });
-  await page.goto(BASE+'?v=132&test=real-audio',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.goto(BASE+'index.html?test=real-audio&fresh='+Date.now(),{waitUntil:'networkidle2',timeout:90000});
   await page.waitForFunction(()=>window.WortWegAudio?.speakAsync&&window.WortWegBank?.openLevel&&document.querySelector('.ww-bank-player-en'),{timeout:60000});
-  await page.evaluate(()=>window.WortWeg.navigate('bank'));
-  await page.waitForFunction(()=>document.querySelector('#bank')?.getBoundingClientRect().height>0,{timeout:60000});
-  await page.evaluate(()=>window.WortWegBank.showLevels());
-  await page.waitForSelector('.ww-level-card[data-level="B1"]',{visible:true,timeout:30000});
-  await page.click('.ww-level-card[data-level="B1"]');
-  await page.waitForSelector('#ww-bank-listen',{visible:true,timeout:30000});
+  try{
+   await page.evaluate(()=>{window.WortWeg.navigate('bank');window.WortWegBank.showLevels();});
+   await page.waitForFunction(()=>{const e=document.querySelector('#ww-bank-level-chooser [data-level="B1"]');return document.querySelector('#bank.active')&&e?.getClientRects().length&&getComputedStyle(e).visibility==='visible';},{timeout:30000});
+   await page.click('#ww-bank-level-chooser [data-level="B1"]');
+   await page.waitForSelector('#ww-bank-listen',{visible:true,timeout:30000});
+  }catch(e){console.error('NAVIGATION DIAGNOSTICS',await page.evaluate(()=>{const info=sel=>{const el=document.querySelector(sel);if(!el)return null;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {html:el.outerHTML.slice(0,350),display:s.display,visibility:s.visibility,width:r.width,height:r.height,hidden:el.hidden};};return {url:location.href,page:document.body.dataset.page,active:[...document.querySelectorAll('.section.active')].map(e=>e.id),view:window.WortWegBank?.getView(),bank:info('#bank'),chooser:info('#ww-bank-level-chooser'),b1:info('#ww-bank-level-chooser [data-level="B1"]'),listen:info('#ww-bank-listen')};}));throw e;}
   await page.$eval('#ww-bank-listen',el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await page.click('#ww-bank-listen');
   const first=await page.evaluate(()=>document.querySelector('.ww-bank-player-my').textContent.trim().normalize('NFC'));
