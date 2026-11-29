@@ -14,12 +14,13 @@ const stores=[
  // Session stores only stable vocabulary IDs + current choice, not the full word bank.
  // A finished:true record is a tombstone so clearing a completed quiz also syncs.
  ['quizSession',u=>'wortweg370-quiz-session-v1:'+u],
- ['quizCursor',u=>'wortweg370-quiz-cursor-v1:'+u]
+ ['quizCursor',u=>'wortweg370-quiz-cursor-v1:'+u],
+ ['listening',u=>'wortweg-listening-resume-v1:'+u]
 ];
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const stable=x=>Array.isArray(x)?x.map(stable):object(x)?Object.fromEntries(Object.keys(x).sort().filter(k=>!['__proto__','constructor','prototype'].includes(k)).map(k=>[k,stable(x[k])])):x;
 const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
-const stamp=x=>{if(!object(x))return 0;const t=x.updatedAt||x.lastReviewedAt||x.lastPracticedAt||x.reviewedAt;return typeof t==='number'?t:Date.parse(t||'')||0;};
+const stamp=x=>{if(!object(x))return 0;const t=x.updatedAt||x.updated||x.lastReviewedAt||x.lastPracticedAt||x.reviewedAt;return typeof t==='number'?t:Date.parse(t||'')||0;};
 /* Three-way merging avoids overwriting work completed offline on either device. */
 export function mergeStudyData(base,local,cloud){
  if(equal(local,cloud))return local;
