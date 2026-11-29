@@ -1,0 +1,36 @@
+name: Study history safety checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'settings-navigation.js'
+      - 'test-settings-navigation.cjs'
+      - 'settings.js'
+      - 'extra-progress-sync.js'
+      - 'test-extra-progress-sync.cjs'
+      - '.github/workflows/study-history.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'settings-navigation.js'
+      - 'test-settings-navigation.cjs'
+      - 'settings.js'
+      - 'extra-progress-sync.js'
+      - 'test-extra-progress-sync.cjs'
+      - '.github/workflows/study-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock jsdom@26
+      - run: node --check settings-navigation.js
+      - run: node test-settings-navigation.cjs
+      - run: node test-extra-progress-sync.cjs
