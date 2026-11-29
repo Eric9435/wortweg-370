@@ -23,8 +23,8 @@
  const keyFor=owner=>owner==='guest'?resumeKey:resumeKey+':'+owner;
  let sessionOwner='guest';
  function savedListening(owner=currentOwner()){try{return JSON.parse(localStorage.getItem(keyFor(owner))||'{}')||{};}catch{return {};}}
- function saveListening(){try{if(state.searchView||!queue[position])return;const all=savedListening(sessionOwner);all[state.level+'|'+state.exam]={id:queue[position].id,updated:Date.now()};localStorage.setItem(keyFor(sessionOwner),JSON.stringify(all));}catch{}}
- function clearListening(){try{const all=savedListening(sessionOwner);delete all[state.level+'|'+state.exam];localStorage.setItem(keyFor(sessionOwner),JSON.stringify(all));}catch{}}
+ function saveListening(){try{if(state.searchView||!queue[position])return;const all=savedListening(sessionOwner);all[state.level+'|'+state.exam]={id:queue[position].id,updatedAt:Date.now()};localStorage.setItem(keyFor(sessionOwner),JSON.stringify(all));}catch{}}
+ function clearListening(){try{const all=savedListening(sessionOwner);all[state.level+'|'+state.exam]={finished:true,updatedAt:Date.now()};localStorage.setItem(keyFor(sessionOwner),JSON.stringify(all));window.dispatchEvent(new Event('wortweg:study-changed'));}catch{}}
  const make=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
  const button=(label,fn)=>{const b=make('button','ww-bank-btn',label);b.type='button';b.addEventListener('click',fn);return b;};
  const chooser=make('div','ww-level-chooser');chooser.id='ww-bank-level-chooser';
@@ -132,7 +132,7 @@
   updatePlayer();exit.focus();startPlayer();
  }
  function closePlayer(){
-  if(player.hidden)return;if(position<end){saveListening();startAt.value=String(position+1);resume.hidden=state.searchView;}interrupt();player.hidden=true;queue=[];
+  if(player.hidden)return;if(position<end){saveListening();startAt.value=String(position+1);resume.hidden=state.searchView;window.dispatchEvent(new Event('wortweg:study-changed'));}interrupt();player.hidden=true;queue=[];
   document.body.classList.remove('ww-bank-listening-open');
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;
  }
