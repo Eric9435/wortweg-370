@@ -96,8 +96,9 @@ function studySnapshot(){
   try{const raw=localStorage.getItem(path);if(raw!==null)records[name]=JSON.parse(raw);}
   catch{unavailable.push(name);}
  }
- // The core API returns the active quiz progress only. No account identifier is exported.
- let core=null;try{core=window.WortWeg?.getProgress?.()||null;}catch{unavailable.push('core');}
+ // Read the same explicit account key as core storage, not transient in-memory
+ // state, which may still belong to a previous profile during sign-in.
+ let core=null;try{const raw=localStorage.getItem('wortweg370-progress-v3:'+owner);if(raw!==null)core=JSON.parse(raw);}catch{unavailable.push('core');}
  return {format:'wortweg-study-snapshot',version:1,exportedAt:new Date().toISOString(),scope:'active learner; current device',core,records,unavailable};
 }
 const exportCard=document.createElement('div');exportCard.className='card';
