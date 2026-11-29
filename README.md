@@ -59,7 +59,8 @@ Sentence Builder is a standalone learning workspace, connected from the main men
 
 ### Vocabulary, articles and flashcards
 
-- Search and browse the full embedded A1–C2 bank; paginate by 100/250/500 entries or use continuous scrolling.
+- Search and browse all 10,876 embedded A1–C2 vocabulary records in separate level screens or the continuous full catalogue.
+- Full-window German → Myanmar neural listening, trilingual display, German IPA, retry on playback errors, account-specific resume, and downloadable level audio packs.
 - Study through quizzes, pronunciation playback, wrong-answer lists and review tools.
 - Flip German–English/Myanmar flashcards and rate them **Again** or **I knew it**.
 - Explore noun gender (der/die/das), noun expansion, and **347 Special Vocabulary** records across connectors, prepositions, interjections, directions, numbers and time.
@@ -90,7 +91,9 @@ Sentence Builder is a standalone learning workspace, connected from the main men
 
 **Core stack:** HTML, CSS and JavaScript; Firebase Authentication and Firestore for supported account data; service worker and web app manifest for PWA behaviour; Capacitor and native Android/iOS projects for mobile packaging; GitHub Actions for CI and release builds.
 
-The UI includes light/dark themes, responsive navigation, pronunciation tools and on-device study tracking. Google sign-in/cloud sync requires network access. **Not every module shares the same sync implementation:** for example, Sentence Builder progress is device-local and should be backed up before clearing site data, reinstalling an app or switching devices. Offline functionality also varies by resource; resources not previously cached cannot always be fetched offline.
+The UI includes light/dark themes, responsive navigation, pronunciation tools and on-device study tracking. Google sign-in/cloud sync requires network access. **Study continuity:** supported account progress includes listening checkpoints and completion markers. In Settings → Privacy & terms, learners can export a versioned JSON snapshot of supported locally persisted records and restore missing or empty records into their chosen active profile. Restore preserves existing nonempty local modules; it is not an arbitrary merge, a complete cloud export or a guarantee of lifetime hosting. Backup files may contain personal study information and should be kept private. The import rejects unsupported versions, unknown records, unsafe text/keys and files exceeding 5 MB.
+
+**Not every module shares the same sync implementation:** for example, Sentence Builder progress is device-local and should be backed up before clearing site data, reinstalling an app or switching devices. Offline functionality also varies by resource; resources not previously cached cannot always be fetched offline.
 
 ### Dynamic lesson updates
 
@@ -139,6 +142,8 @@ Automated checks in [GitHub Actions](https://github.com/Eric9435/wortweg-370/act
 - [Browser UI/UX Audit](.github/workflows/browser-ux.yml) — browser-level UI checks.
 - [Verify live website](.github/workflows/verify-live-pages.yml) — deployed-site smoke checks.
 - [Build offline mobile apps](.github/workflows/mobile.yml) — mobile build workflow.
+- [Live audio and exhaustive decode checks](.github/workflows/test-live-myanmar-audio.yml) — every unique German and Myanmar vocabulary clip, shard checksums, silence detection, live browser playback and offline sample checks.
+- [Product release criteria](PRODUCT-RELEASE-CRITERIA.md) — independent linguistic, accessibility, privacy, security, pilot and native distribution gates.
 
 Sentence Builder tests:
 
