@@ -14,7 +14,7 @@
  // We label totals as "study entries", rather than misleadingly claiming a
  // fully de-duplicated vocabulary dictionary across different lesson sources.
  const curated=data.curated.map(w=>({key:'c:'+w.de.toLocaleLowerCase(),word:w,group:'Topic 1',source:'Topic 1'}));
- // The original Word Bank remains immutable. Count only new article + headword
+ // The shared Word Bank preserves stable IDs. Count only new article + headword
  // combinations so the additional noun catalogue does not inflate Home totals.
  const articleHeadword=de=>{
   const match=/^(der|die|das)\s+(.+)$/iu.exec(String(de||'').trim().replace(/\s+/g,' '));
@@ -129,8 +129,35 @@
  }
  function snapshot(){
   const p=current(),flash=flashHistory(),articles=articleHistory();
-  const live=liveEntries(),extra=expansionEntries(live);
+  // A promoted lesson word has a stable new bank ID, but older review
+  // records still use its live or expanded-noun ID. Count it once and read
+  // both histories without rewriting or deleting account data.
+  const aliases=new Map(),aliasKeys=new Set();
+  const attach=(target,alias)=>{
+   if(!aliases.has(target.key))aliases.set(target.key,[]);
+   aliases.get(target.key).push(alias);aliasKeys.add(alias.key);
+  };
+  const promotedLive=new Map(bank.filter(e=>e.word.legacyLiveId).map(e=>[e.word.legacyLiveId,e]));
+  const live=liveEntries().filter(e=>{const target=promotedLive.get(e.word.id);if(!target)return true;attach(target,e);return false;});
+  const firstNoun=new Map();
+  for(const entry of [...bank,...curated,...live]){
+   const k=articleHeadword(entry.word.de);if(k&&!firstNoun.has(k))firstNoun.set(k,entry);
+  }
+  for(const word of window.WortWegNounExpansion?.entries||[]){
+   const target=firstNoun.get(articleHeadword(word.de));
+   if(target)attach(target,{key:'n:'+word.id,word,source:'Expanded nouns',group:word.level});
+  }
+  const extra=expansionEntries(live);
   const records=[...bank,...curated,...live,...extra];
+  const mergedStatus=e=>{
+   const states=[entryStatus(e,p,flash,articles),...(aliases.get(e.key)||[]).map(a=>entryStatus(a,p,flash,articles))].filter(Boolean);
+   if(!states.length)return null;
+   // Most recent evidence determines mastery; historical mistakes are retained.
+   const latest=states.reduce((a,b)=>timestamp(b.last)>timestamp(a.last)?b:a);
+   return {...latest,wrong:states.reduce((sum,x)=>sum+n(x.wrong),0),
+    flashcard:states.some(x=>x.flashcard),articleQuiz:states.some(x=>x.articleQuiz),
+    practice:[...new Set(states.flatMap(x=>String(x.practice||'').split(' + ').filter(Boolean)))].join(' + ')};
+  };
   const rows=[];
   const totals=new Map();
   for(const group of [...levels,'Topic 1','New lessons']){
@@ -138,7 +165,7 @@
   }
   let seen=0;
   for(const e of records){
-   const status=entryStatus(e,p,flash,articles),bucket=totals.get(e.group);
+   const status=mergedStatus(e),bucket=totals.get(e.group);
    if(bucket)bucket.total++;
    if(!status)continue;
    seen++;
@@ -147,7 +174,7 @@
   }
   // Stale entries from older lesson packs may still exist in saved progress.
   // Never erase that history; surface it even if its dictionary is outdated.
-  const catalogKeys=new Set(records.map(e=>e.key));
+  const catalogKeys=new Set([...records.map(e=>e.key),...aliasKeys]);
   for(const [key,s] of Object.entries(p.items)){
    if(catalogKeys.has(key)||!p.seen[key]||!s||typeof s.de!=='string')continue;
    const wrong=n(s.wrong);
@@ -155,7 +182,7 @@
     status:{wrong,known:wrong===0?true:n(s.streak)>0,correctLast:wrong===0?true:n(s.streak)>0,last:s.last||null,practice:'Quiz',flashcard:false}});
   }
   const total=records.length;
-  const learned=rows.filter(row=>row.status.known===true).length;
+  const learned=rows.filter(row=>row.group!=='Archived'&&row.status.known===true).length;
   const needsReview=rows.filter(row=>row.status.wrong>0&&row.status.known!==true).length;
   const flashcardSeen=rows.filter(row=>row.status.flashcard).length;
   return {rows,totals,total,seen,learned,needsReview,remaining:Math.max(0,total-seen),pct:percent(seen,total),
