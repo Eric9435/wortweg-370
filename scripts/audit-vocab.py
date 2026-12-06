@@ -5,7 +5,7 @@ Linguistic review is separate; this does not assert semantic or phonetic accurac
 import argparse,hashlib,json,re,unicodedata
 from collections import Counter
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument("--de");p.add_argument("--my");p.add_argument("--report",default="vocabulary-audit.json");a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument("--de");p.add_argument("--my");p.add_argument("--require-pronunciation",action="store_true");p.add_argument("--report",default="vocabulary-audit.json");a=p.parse_args()
 data=json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>',Path("index.html").read_text(encoding="utf-8"),re.S).group(1))["bank"]
 norm=lambda t:unicodedata.normalize("NFC",str(t or "").strip())
 bur=re.compile(r"[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff]")
@@ -23,7 +23,9 @@ for w in data:
         if valid:c[lang]+=1
         else:errors.append(f"{i} {lv} {lang} invalid: {t}")
     if w.get("type")=="academic collocation" and norm(w.get("mm")).endswith(("ကို","အကြောင်းအရာတစ်ခုအဖြစ်","အခြေအနေဆက်စပ်မှုထဲ","အမျိုးအစားအခြေအနေအလိုက်","ရှုထောင့်စုံမှ")):errors.append(f"{i} incomplete Myanmar collocation")
-    if not norm(w.get("pron")):errors.append(f"{i} missing pronunciation hint")
+    if not norm(w.get("pron")):
+        if w.get("source")=="goethe-exam-supplement" and w.get("pronSource") and not a.require_pronunciation:c["pendingWrittenPronunciation"]+=1
+        else:errors.append(f"{i} missing pronunciation hint")
 report={"records":len(data),"unique":{k:len(v) for k,v in keys.items()},"levels":levels,"packs":{}}
 for lang,path in [("de",a.de),("my",a.my)]:
     if not path:continue
