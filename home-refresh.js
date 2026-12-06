@@ -23,7 +23,7 @@ const actions=[
  {id:'gender-lifetime',icon:'Aa',title:'Gender Lifetime',caption:'der · die · das · 14 chapters (A1–C2)',run:()=>{window.location.href='./gender-lifetime.html';return true;}},
  {id:'goethe-exam',icon:'◎',title:'Goethe Exam Prep',caption:'A1–C2 · 100 topics · exam skills',run:()=>{window.location.href='./goethe-exam.html';return true;}},
  {id:'special',icon:'Aa+',title:'Special Vocabulary',caption:'Conjunctions, numbers, time & more',run:()=>{if(window.WortWegSpecialVocabulary?.open){window.WortWegSpecialVocabulary.open();return true}return false}},
- {id:'atlas',icon:'▦',title:'Vocabulary Atlas',caption:'Static reference chart · 11,312 entries',run:()=>{window.WortWegVocabularyAtlas?.open?.();return true}},
+ {id:'atlas',icon:'▦',title:'Vocabulary Atlas',caption:'Live A1–C2 word bank · SVG and TSV export',run:()=>{window.WortWegVocabularyAtlas?.open?.();return true}},
  {id:'verb-forms',icon:'V³',title:'Lifetime Verbs · V1 V2 V3',caption:'WortWeg verbs + ~8,000 dictionary entries',run:()=>{
   try{
     const node=document.getElementById('data');
@@ -111,7 +111,7 @@ const checklistScript=document.createElement('script');checklistScript.src='./le
 /* All six language-support categories use one independent learning collection. */
 (()=>{const css=document.createElement('link');css.rel='stylesheet';css.href='./special-vocabulary.css';document.head.append(css);const js=document.createElement('script');js.src='./special-vocabulary.js';document.head.append(js);})();
 
-/* Add the full-resolution 11,312-word SVG reference viewer (independent learning tool). */
-(()=>{const js=document.createElement('script');js.src='./vocabulary-atlas.js?v=1';document.body.append(js);})();
+/* Add the live vocabulary atlas and export viewer. */
+(()=>{const js=document.createElement('script');js.src='./vocabulary-atlas.js?v=2';document.body.append(js);})();
 /* Home grammar atlas uses the original 120-table vector image, with the same zoom controls as Vocabulary Atlas. */
 (()=>{const js=document.createElement('script');js.src='./grammar-tables-atlas.js?v=1';document.body.append(js);})();
