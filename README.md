@@ -17,7 +17,7 @@
 | Area | Implemented scope |
 | --- | --- |
 | Learning roadmap | **370 topics** across a structured German-learning journey |
-| Main vocabulary bank | **10,876** embedded German vocabulary records (A1–C2) |
+| Main vocabulary bank | **13,461** shared German vocabulary records (A1–C2) |
 | Lifetime verb reference | Approximately **8,000** verb entries with V1, V2, V3 and auxiliary reference |
 | Lifetime Sentence Builder | **36 topics × 10 exercises = 360** English-to-German sentence puzzles |
 | Grammar Academy | **200** A1–C1 grammar topics with explanations, examples and interactive checks |
@@ -59,7 +59,7 @@ Sentence Builder is a standalone learning workspace, connected from the main men
 
 ### Vocabulary, articles and flashcards
 
-- Search and browse all 10,876 embedded A1–C2 vocabulary records in separate level screens or the continuous full catalogue.
+- Search and browse all current embedded A1–C2 vocabulary records in separate level screens or the continuous full catalogue.
 - Full-window German → Myanmar neural listening, trilingual display, German IPA, retry on playback errors, account-specific resume, and downloadable level audio packs.
 - Study through quizzes, pronunciation playback, wrong-answer lists and review tools.
 - Flip German–English/Myanmar flashcards and rate them **Again** or **I knew it**.
@@ -95,7 +95,9 @@ The UI includes light/dark themes, responsive navigation, pronunciation tools an
 
 **Not every module shares the same sync implementation:** for example, Sentence Builder progress is device-local and should be backed up before clearing site data, reinstalling an app or switching devices. Offline functionality also varies by resource; resources not previously cached cannot always be fetched offline.
 
-### Dynamic lesson updates
+### Shared vocabulary and dynamic lesson updates
+
+The shared Word Bank sync preserves the first 10,876 historical IDs and appends missing Goethe study records. The CEFR dashboard and bank-based tools derive their totals from the current data. Draft meanings, written pronunciation hints and offline recorded audio for new entries require separate review. The live Vocabulary Atlas exports the current bank as SVG and trilingual TSV.
 
 A versioned JSON feed at [`content/v1/pack.json`](content/v1/pack.json) supports compatible **new lesson and vocabulary content** updates without reinstalling the native preview:
 
@@ -104,7 +106,7 @@ A versioned JSON feed at [`content/v1/pack.json`](content/v1/pack.json) supports
 3. Commit the update to `main` and publish the website.
 4. The compatible app can fetch the new text-only content when online and reuse its cached copy offline.
 
-**Important:** This feed does **not** automatically replace the original 10,876-entry embedded word bank, upgrade JavaScript features, update native permissions or install a new APK. UI/native-code changes require a fresh build. See [`live-content.js`](live-content.js) for the feed consumer.
+**Important:** This feed does **not** replace existing records; the Goethe supplement sync appends new words to the shared bank through its verified workflow, upgrade JavaScript features, update native permissions or install a new APK. UI/native-code changes require a fresh build. See [`live-content.js`](live-content.js) for the feed consumer.
 
 ## Run locally
 
