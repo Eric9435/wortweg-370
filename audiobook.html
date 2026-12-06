@@ -184,7 +184,7 @@ function showTopbar(){
 }
 function hideTopbarSoon(){
  clearTimeout(hideTimer);
- hideTimer=setTimeout(()=>{hideTimer=0;if(!overControls&&!appbar.contains(document.activeElement)&&!transport.contains(document.activeElement))hideTopbar();},1200);
+ hideTimer=setTimeout(()=>{hideTimer=0;const focused=document.activeElement;const keyboardFocus=focused?.matches(':focus-visible')&&(appbar.contains(focused)||transport.contains(focused));if(!overControls&&!keyboardFocus)hideTopbar();},1200);
 }
 function showControls(){showTopbar();}
 document.addEventListener('pointermove',e=>{
