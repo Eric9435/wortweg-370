@@ -333,7 +333,7 @@ function cancel(){
 }
 function getWorker(){
  if(worker)return worker;
- const w=new Worker(new URL('./audiobook-neural-worker.js?v=1',document.baseURI));worker=w;
+ const w=new Worker(new URL('./audiobook-neural-worker.js?v=2',document.baseURI));worker=w;
  w.onerror=()=>{if(worker!==w)return;const job=pending;w.terminate();worker=null;if(job)settleGeneration(job,Error('Neural voice engine could not start.'));};
  w.onmessage=e=>{
   const m=e.data,job=pending;if(worker!==w||!job||m?.id!==job.id)return;

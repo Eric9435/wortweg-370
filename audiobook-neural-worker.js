@@ -91,17 +91,35 @@ async function model(key,id){
  const session=await self.ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
  loaded={key,config,session};return loaded;
 }
-async function phonemes(text,voice){
+function mapPhonemes(phonemes,config){
+ const map=config.phoneme_id_map,limit=config.num_symbols;
+ if(!map||!Number.isInteger(limit)||limit<3)throw Error('Invalid voice phoneme configuration.');
+ function valid(ids){return Array.isArray(ids)&&ids.length>0&&ids.every(n=>Number.isInteger(n)&&n>=0&&n<limit);}
+ for(const key of ['^','_','$'])if(!valid(map[key]))throw Error('Invalid voice control phonemes.');
+ const ids=[...map['^'],...map['_']];let count=0;
+ for(const p of phonemes){
+  const mapped=config.phoneme_map?.[p]||[p];
+  for(const symbol of mapped){
+   if(!Object.prototype.hasOwnProperty.call(map,symbol))continue;
+   const values=map[symbol];if(!valid(values))continue;
+   ids.push(...values,...map['_']);count++;
+  }
+ }
+ if(!count)throw Error('No supported German phonemes for this voice.');
+ ids.push(...map['$']);return ids;
+}
+async function phonemes(text,config){
+ const voice=config.espeak.voice;
  const rows=[];
  const module=await self.createPiperPhonemize({
   noInitialRun:true,
-  print(data){try{const p=JSON.parse(data);if(Array.isArray(p.phoneme_ids)&&p.phoneme_ids.length)rows.push(p.phoneme_ids);}catch{}},
+  print(data){try{const p=JSON.parse(data);if(Array.isArray(p.phonemes)&&p.phonemes.length)rows.push(p.phonemes);}catch{}},
   printErr(){},
   locateFile(path){if(path.endsWith('.wasm'))return PHON+'.wasm';if(path.endsWith('.data'))return PHON+'.data';return path;}
  });
  module.callMain(['-l',voice,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data']);
  if(!rows.length)throw Error('German phoneme conversion failed.');
- return rows;
+ return rows.map(row=>mapPhonemes(row,config));
 }
 async function synthesize({id,model:voice,style,text,rate}){
  if(typeof text!=='string'||!text.trim()||text.length>12000)throw Error('Invalid narration text.');
@@ -110,10 +128,10 @@ async function synthesize({id,model:voice,style,text,rate}){
  const speaker=voice==='emotional'?config.speaker_id_map?.[style]:null;
  if(voice==='emotional'&&!Number.isInteger(speaker))throw Error('Unknown emotional style.');
  status(id,'Generating German narration locally…');
- const rows=await phonemes(text,config.espeak.voice);
+ const rows=await phonemes(text,config);
  const samples=[];let total=0;
  for(const ids of rows){
-  if(ids.some(x=>!Number.isInteger(x)||x<0))throw Error('Invalid phonemes.');
+  if(ids.some(x=>!Number.isInteger(x)||x<0||x>=config.num_symbols))throw Error('Invalid phonemes.');
   const t=self.ort.Tensor, longs=BigInt64Array.from(ids,x=>BigInt(x));
   const feeds={input:new t('int64',longs,[1,ids.length]),input_lengths:new t('int64',BigInt64Array.of(BigInt(ids.length)),[1]),scales:new t('float32',Float32Array.of(config.inference.noise_scale,config.inference.length_scale/Math.max(.5,Math.min(2,Number(rate)||1)),config.inference.noise_w),[3])};
   if(speaker!==null)feeds.sid=new t('int64',BigInt64Array.of(BigInt(speaker)),[1]);
