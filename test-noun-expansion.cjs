@@ -39,7 +39,7 @@ const htmlSource=fs.readFileSync('index.html','utf8');
 const match=htmlSource.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
 assert.ok(match,'Original Word Bank data still accessible');
 const original=JSON.parse(match[1]);
-assert.equal(original.bank.length,10876,'Original 10,876-entry bank not modified');
+assert.ok(original.bank.length>=10876&&original.bank.every((w,i)=>w.id===i+1),'Original bank IDs are preserved and new words append');
 const toLemma=text=>String(text||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('de');
 const baseArticleForms=new Set([...original.bank,...original.curated].map(w=>toLemma(w.de)).filter(x=>/^(der|die|das)\s+/u.test(x)));
 const trulyNew=nouns.filter(w=>!baseArticleForms.has(toLemma(w.de)));
