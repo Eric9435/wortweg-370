@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": 1,
-  "updatedAt": "2026-10-08",
+  "version": 2,
+  "updatedAt": "2026-12-06",
   "title": "WortWeg Live Lessons",
-  "description": "New German–English–Myanmar lessons delivered online and saved for offline learning.",
+  "description": "New German–English–Myanmar lessons delivered online and saved offline. Exam supplements are independently authored practice, not official exhaustive wordlists.",
   "lessons": [
     {
       "id": "greetings",
@@ -318,6 +318,555 @@
           "de": "geradeaus",
           "en": "Straight ahead",
           "my": "တည့်တည့်"
+        }
+      ]
+    },
+    {
+      "id": "exam-gap-a1",
+      "title": "Exam vocabulary supplement · A1",
+      "level": "A1",
+      "words": [
+        {
+          "id": "exam-gap-a1-001",
+          "de": "abholen",
+          "en": "pick up",
+          "my": "သွားကြိုသည်"
+        },
+        {
+          "id": "exam-gap-a1-002",
+          "de": "abgeben",
+          "en": "hand in",
+          "my": "အပ်နှံသည်"
+        },
+        {
+          "id": "exam-gap-a1-003",
+          "de": "Achtung",
+          "en": "attention; caution",
+          "my": "သတိပြုပါ"
+        },
+        {
+          "id": "exam-gap-a1-004",
+          "de": "der Ausgang",
+          "en": "exit",
+          "my": "ထွက်ပေါက်"
+        },
+        {
+          "id": "exam-gap-a1-005",
+          "de": "der Eingang",
+          "en": "entrance",
+          "my": "ဝင်ပေါက်"
+        },
+        {
+          "id": "exam-gap-a1-006",
+          "de": "ausfüllen",
+          "en": "fill in",
+          "my": "ဖြည့်စွက်သည်"
+        },
+        {
+          "id": "exam-gap-a1-007",
+          "de": "ankreuzen",
+          "en": "tick a box",
+          "my": "အမှန်ခြစ်သည်"
+        },
+        {
+          "id": "exam-gap-a1-008",
+          "de": "die Auskunft",
+          "en": "information",
+          "my": "သတင်းအချက်အလက်"
+        },
+        {
+          "id": "exam-gap-a1-009",
+          "de": "der Ausflug",
+          "en": "excursion",
+          "my": "အပျော်ခရီး"
+        },
+        {
+          "id": "exam-gap-a1-010",
+          "de": "das Ausland",
+          "en": "foreign countries",
+          "my": "နိုင်ငံခြား"
+        },
+        {
+          "id": "exam-gap-a1-011",
+          "de": "der Absender",
+          "en": "sender",
+          "my": "ပေးပို့သူ"
+        },
+        {
+          "id": "exam-gap-a1-012",
+          "de": "die Ansage",
+          "en": "announcement",
+          "my": "အသိပေးကြေညာချက်"
+        },
+        {
+          "id": "exam-gap-a1-013",
+          "de": "der Anruf",
+          "en": "phone call",
+          "my": "ဖုန်းခေါ်ဆိုမှု"
+        },
+        {
+          "id": "exam-gap-a1-014",
+          "de": "anklicken",
+          "en": "click on",
+          "my": "နှိပ်သည်"
+        },
+        {
+          "id": "exam-gap-a1-015",
+          "de": "anmachen",
+          "en": "switch on",
+          "my": "ဖွင့်သည်"
+        },
+        {
+          "id": "exam-gap-a1-016",
+          "de": "ausmachen",
+          "en": "switch off",
+          "my": "ပိတ်သည်"
+        },
+        {
+          "id": "exam-gap-a1-017",
+          "de": "aussteigen",
+          "en": "get off",
+          "my": "ယာဉ်ပေါ်မှဆင်းသည်"
+        },
+        {
+          "id": "exam-gap-a1-018",
+          "de": "einsteigen",
+          "en": "get on",
+          "my": "ယာဉ်ပေါ်တက်သည်"
+        },
+        {
+          "id": "exam-gap-a1-019",
+          "de": "der Abflug",
+          "en": "flight departure",
+          "my": "လေယာဉ်ထွက်ခွာခြင်း"
+        },
+        {
+          "id": "exam-gap-a1-020",
+          "de": "das Gleis",
+          "en": "railway track",
+          "my": "ရထားသံလမ်း"
+        },
+        {
+          "id": "exam-gap-a1-021",
+          "de": "die Postleitzahl",
+          "en": "postal code",
+          "my": "စာတိုက်ကုဒ်"
+        },
+        {
+          "id": "exam-gap-a1-022",
+          "de": "die Hausnummer",
+          "en": "house number",
+          "my": "အိမ်နံပါတ်"
+        },
+        {
+          "id": "exam-gap-a1-023",
+          "de": "buchstabieren",
+          "en": "spell",
+          "my": "စာလုံးပေါင်းပြောသည်"
+        },
+        {
+          "id": "exam-gap-a1-024",
+          "de": "das Schild",
+          "en": "sign",
+          "my": "ဆိုင်းဘုတ်"
+        },
+        {
+          "id": "exam-gap-a1-025",
+          "de": "die Durchsage",
+          "en": "public announcement",
+          "my": "အသံဖြင့်ကြေညာချက်"
+        },
+        {
+          "id": "exam-gap-a1-026",
+          "de": "der Kassenzettel",
+          "en": "receipt",
+          "my": "ငွေရှင်းပြေစာ"
+        },
+        {
+          "id": "exam-gap-a1-027",
+          "de": "die Quittung",
+          "en": "receipt",
+          "my": "ငွေလက်ခံပြေစာ"
+        },
+        {
+          "id": "exam-gap-a1-028",
+          "de": "günstig",
+          "en": "inexpensive",
+          "my": "ဈေးသင့်သော"
+        },
+        {
+          "id": "exam-gap-a1-029",
+          "de": "geöffnet",
+          "en": "open",
+          "my": "ဖွင့်ထားသော"
+        },
+        {
+          "id": "exam-gap-a1-030",
+          "de": "also",
+          "en": "so; well",
+          "my": "ဒါကြောင့်၊ ကဲ"
+        },
+        {
+          "id": "exam-gap-a1-031",
+          "de": "ab",
+          "en": "from; starting at",
+          "my": "မှစ၍"
+        }
+      ]
+    },
+    {
+      "id": "exam-gap-a2",
+      "title": "Exam vocabulary supplement · A2",
+      "level": "A2",
+      "words": [
+        {
+          "id": "exam-gap-a2-001",
+          "de": "arbeitslos",
+          "en": "unemployed",
+          "my": "အလုပ်လက်မဲ့"
+        },
+        {
+          "id": "exam-gap-a2-002",
+          "de": "die Verabredung",
+          "en": "arrangement to meet",
+          "my": "တွေ့ဆုံရန်ချိန်းဆိုမှု"
+        },
+        {
+          "id": "exam-gap-a2-003",
+          "de": "kündigen",
+          "en": "terminate a contract",
+          "my": "စာချုပ်ရပ်စဲသည်"
+        },
+        {
+          "id": "exam-gap-a2-004",
+          "de": "der Antrag",
+          "en": "application",
+          "my": "လျှောက်လွှာ"
+        },
+        {
+          "id": "exam-gap-a2-005",
+          "de": "sich bewerben",
+          "en": "apply for a job",
+          "my": "အလုပ်လျှောက်သည်"
+        },
+        {
+          "id": "exam-gap-a2-006",
+          "de": "verschieben",
+          "en": "postpone",
+          "my": "ရက်ရွှေ့သည်"
+        },
+        {
+          "id": "exam-gap-a2-007",
+          "de": "absagen",
+          "en": "cancel",
+          "my": "ပယ်ဖျက်သည်"
+        },
+        {
+          "id": "exam-gap-a2-008",
+          "de": "zusagen",
+          "en": "accept; confirm",
+          "my": "လက်ခံအတည်ပြုသည်"
+        },
+        {
+          "id": "exam-gap-a2-009",
+          "de": "der Anschluss",
+          "en": "connection",
+          "my": "ဆက်စပ်ယာဉ်ခရီးစဉ်"
+        },
+        {
+          "id": "exam-gap-a2-010",
+          "de": "die Rückfahrt",
+          "en": "return journey",
+          "my": "အပြန်ခရီး"
+        },
+        {
+          "id": "exam-gap-a2-011",
+          "de": "die Hinfahrt",
+          "en": "outward journey",
+          "my": "အသွားခရီး"
+        },
+        {
+          "id": "exam-gap-a2-012",
+          "de": "die Übernachtung",
+          "en": "overnight stay",
+          "my": "ညအိပ်တည်းခိုမှု"
+        },
+        {
+          "id": "exam-gap-a2-013",
+          "de": "die Besichtigung",
+          "en": "sightseeing; viewing",
+          "my": "လှည့်လည်ကြည့်ရှုမှု"
+        },
+        {
+          "id": "exam-gap-a2-014",
+          "de": "das Fundbüro",
+          "en": "lost property office",
+          "my": "ပျောက်ဆုံးပစ္စည်းရှာဖွေရေးရုံး"
+        },
+        {
+          "id": "exam-gap-a2-015",
+          "de": "leihen",
+          "en": "lend; borrow",
+          "my": "ငှားသည်"
+        },
+        {
+          "id": "exam-gap-a2-016",
+          "de": "zurückgeben",
+          "en": "return an item",
+          "my": "ပစ္စည်းပြန်ပေးသည်"
+        },
+        {
+          "id": "exam-gap-a2-017",
+          "de": "umtauschen",
+          "en": "exchange an item",
+          "my": "ပစ္စည်းလဲလှယ်သည်"
+        },
+        {
+          "id": "exam-gap-a2-018",
+          "de": "die Rückgabe",
+          "en": "return of an item",
+          "my": "ပစ္စည်းပြန်အပ်ခြင်း"
+        },
+        {
+          "id": "exam-gap-a2-019",
+          "de": "die Gebühr",
+          "en": "fee",
+          "my": "ဝန်ဆောင်ခ"
+        },
+        {
+          "id": "exam-gap-a2-020",
+          "de": "die Überweisung",
+          "en": "bank transfer",
+          "my": "ဘဏ်ငွေလွှဲခြင်း"
+        },
+        {
+          "id": "exam-gap-a2-021",
+          "de": "das Bargeld",
+          "en": "cash",
+          "my": "ငွေသား"
+        },
+        {
+          "id": "exam-gap-a2-022",
+          "de": "abheben",
+          "en": "withdraw cash",
+          "my": "ငွေထုတ်သည်"
+        },
+        {
+          "id": "exam-gap-a2-023",
+          "de": "einzahlen",
+          "en": "deposit money",
+          "my": "ငွေသွင်းသည်"
+        },
+        {
+          "id": "exam-gap-a2-024",
+          "de": "die Kaution",
+          "en": "deposit",
+          "my": "အာမခံစပေါ်ငွေ"
+        },
+        {
+          "id": "exam-gap-a2-025",
+          "de": "die Reparatur",
+          "en": "repair",
+          "my": "ပြုပြင်မှု"
+        },
+        {
+          "id": "exam-gap-a2-026",
+          "de": "der Hausmeister",
+          "en": "caretaker",
+          "my": "အဆောက်အအုံထိန်းသိမ်းသူ"
+        },
+        {
+          "id": "exam-gap-a2-027",
+          "de": "die Müllabfuhr",
+          "en": "waste collection",
+          "my": "အမှိုက်သိမ်းဆည်းခြင်း"
+        },
+        {
+          "id": "exam-gap-a2-028",
+          "de": "das Rezept",
+          "en": "prescription; recipe",
+          "my": "ဆေးညွှန်း၊ ချက်ပြုတ်နည်း"
+        }
+      ]
+    },
+    {
+      "id": "exam-gap-b1",
+      "title": "Exam vocabulary supplement · B1",
+      "level": "B1",
+      "words": [
+        {
+          "id": "exam-gap-b1-001",
+          "de": "die Voraussetzung erfüllen",
+          "en": "meet a requirement",
+          "my": "လိုအပ်ချက်ကို ဖြည့်ဆည်းသည်"
+        },
+        {
+          "id": "exam-gap-b1-002",
+          "de": "der Nachweis",
+          "en": "proof",
+          "my": "အထောက်အထား"
+        },
+        {
+          "id": "exam-gap-b1-003",
+          "de": "die Bescheinigung",
+          "en": "certificate",
+          "my": "ထောက်ခံစာ"
+        },
+        {
+          "id": "exam-gap-b1-004",
+          "de": "die Frist",
+          "en": "deadline",
+          "my": "သတ်မှတ်နောက်ဆုံးရက်"
+        },
+        {
+          "id": "exam-gap-b1-005",
+          "de": "die Verlängerung",
+          "en": "extension",
+          "my": "သက်တမ်းတိုးခြင်း"
+        },
+        {
+          "id": "exam-gap-b1-006",
+          "de": "die Aufenthaltserlaubnis",
+          "en": "residence permit",
+          "my": "နေထိုင်ခွင့်"
+        },
+        {
+          "id": "exam-gap-b1-007",
+          "de": "zuständig",
+          "en": "responsible; competent",
+          "my": "တာဝန်ရှိသော"
+        },
+        {
+          "id": "exam-gap-b1-008",
+          "de": "berechtigt",
+          "en": "entitled",
+          "my": "ရပိုင်ခွင့်ရှိသော"
+        },
+        {
+          "id": "exam-gap-b1-009",
+          "de": "verpflichtet",
+          "en": "obliged",
+          "my": "တာဝန်ရှိသော"
+        },
+        {
+          "id": "exam-gap-b1-010",
+          "de": "der Vorschlag",
+          "en": "suggestion",
+          "my": "အကြံပြုချက်"
+        },
+        {
+          "id": "exam-gap-b1-011",
+          "de": "die Weiterbildung",
+          "en": "further education",
+          "my": "ဆက်လက်ပညာသင်ယူမှု"
+        },
+        {
+          "id": "exam-gap-b1-012",
+          "de": "das Vorstellungsgespräch",
+          "en": "job interview",
+          "my": "အလုပ်အင်တာဗျူး"
+        },
+        {
+          "id": "exam-gap-b1-013",
+          "de": "die Arbeitsbedingung",
+          "en": "working condition",
+          "my": "အလုပ်လုပ်ကိုင်မှုအခြေအနေ"
+        },
+        {
+          "id": "exam-gap-b1-014",
+          "de": "die Berufserfahrung",
+          "en": "work experience",
+          "my": "လုပ်ငန်းအတွေ့အကြုံ"
+        },
+        {
+          "id": "exam-gap-b1-015",
+          "de": "die Überstunde",
+          "en": "overtime hour",
+          "my": "အချိန်ပိုအလုပ်ချိန်"
+        },
+        {
+          "id": "exam-gap-b1-016",
+          "de": "die Schicht",
+          "en": "shift",
+          "my": "အလုပ်ချိန်အလှည့်"
+        },
+        {
+          "id": "exam-gap-b1-017",
+          "de": "die Befristung",
+          "en": "fixed term",
+          "my": "သက်တမ်းကန့်သတ်မှု"
+        },
+        {
+          "id": "exam-gap-b1-018",
+          "de": "die Auskunft geben",
+          "en": "provide information",
+          "my": "သတင်းအချက်အလက်ပေးသည်"
+        },
+        {
+          "id": "exam-gap-b1-019",
+          "de": "sich beschweren",
+          "en": "complain",
+          "my": "တိုင်ကြားသည်"
+        },
+        {
+          "id": "exam-gap-b1-020",
+          "de": "sich entscheiden",
+          "en": "decide",
+          "my": "ဆုံးဖြတ်သည်"
+        },
+        {
+          "id": "exam-gap-b1-021",
+          "de": "sich erkundigen",
+          "en": "inquire",
+          "my": "စုံစမ်းမေးမြန်းသည်"
+        },
+        {
+          "id": "exam-gap-b1-022",
+          "de": "sich bemühen",
+          "en": "make an effort",
+          "my": "ကြိုးစားအားထုတ်သည်"
+        },
+        {
+          "id": "exam-gap-b1-023",
+          "de": "sich gewöhnen",
+          "en": "get accustomed",
+          "my": "အကျင့်ဖြစ်လာသည်"
+        },
+        {
+          "id": "exam-gap-b1-024",
+          "de": "sich beteiligen",
+          "en": "participate",
+          "my": "ပါဝင်ဆောင်ရွက်သည်"
+        },
+        {
+          "id": "exam-gap-b1-025",
+          "de": "sich vorbereiten",
+          "en": "prepare",
+          "my": "ကြိုတင်ပြင်ဆင်သည်"
+        },
+        {
+          "id": "exam-gap-b1-026",
+          "de": "bestätigen",
+          "en": "confirm",
+          "my": "အတည်ပြုသည်"
+        },
+        {
+          "id": "exam-gap-b1-027",
+          "de": "erledigen",
+          "en": "complete a task",
+          "my": "ကိစ္စပြီးမြောက်အောင်လုပ်သည်"
+        },
+        {
+          "id": "exam-gap-b1-028",
+          "de": "verzichten",
+          "en": "do without",
+          "my": "စွန့်လွှတ်သည်"
+        },
+        {
+          "id": "exam-gap-b1-029",
+          "de": "vorschlagen",
+          "en": "suggest",
+          "my": "အကြံပြုသည်"
         }
       ]
     }
