@@ -13,6 +13,7 @@ const MODELS={
  kerstin:{path:'kerstin/low/de_DE-kerstin-low.onnx',sha:'d352a7641892cebf2903859af94e9ba81a141110215fe3943bcda7f7da401b7a'}
 };
 const CACHE='wortweg-german-neural-models-v1';
+const MIRROR='https://raw.githubusercontent.com/Eric9435/wortweg-370/german-voice-models-v1/';
 let loaded=null,runtime=false,busy=false;
 function status(id,message){self.postMessage({id,kind:'status',message});}
 async function asset(url,hash){
@@ -29,6 +30,51 @@ async function asset(url,hash){
  }
  throw Error('Voice model checksum failed.');
 }
+async function checksum(bytes){
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function mirrorModel(key,spec,id){
+ const url=ROOT+spec.path;
+ let cache;try{cache=await caches.open(CACHE);}catch{}
+ if(cache){
+  const [modelResponse,configResponse]=await Promise.all([cache.match(url),cache.match(url+'.json')]);
+  if(modelResponse&&configResponse){
+   const bytes=await modelResponse.arrayBuffer();
+   if(await checksum(bytes)===spec.sha){status(id,'Using saved German voice model…');return {bytes,config:JSON.parse(await configResponse.text())};}
+   await cache.delete(url);
+  }
+ }
+ try{
+  const request=async path=>{
+   const res=await fetch(MIRROR+path,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+   if(!res.ok)throw Error('GitHub voice asset unavailable ('+res.status+').');
+   return res;
+  };
+  const manifest=await (await request('manifest-v1.json')).json();
+  const entry=manifest.models?.[key];
+  if(manifest.version!==1||entry?.sha256!==spec.sha||!Number.isInteger(entry.bytes)||entry.bytes<1000000||entry.bytes>150*1024*1024||entry.config!==key+'/config.json'||!/^[a-f0-9]{64}$/.test(entry.configSha256)||!Array.isArray(entry.parts)||entry.parts.length<1||entry.parts.length>7)throw Error('Invalid GitHub voice manifest.');
+  const configBytes=await (await request(entry.config)).arrayBuffer();
+  if(await checksum(configBytes)!==entry.configSha256)throw Error('Voice config checksum mismatch.');
+  const config=JSON.parse(new TextDecoder().decode(configBytes));
+  const result=new Uint8Array(entry.bytes);let offset=0;
+  for(let i=0;i<entry.parts.length;i++){
+   const part=entry.parts[i];
+   if(part.path!==key+'/part-'+String(i).padStart(2,'0')+'.bin'||!Number.isInteger(part.bytes)||part.bytes<1||part.bytes>24*1024*1024||offset+part.bytes>result.length||!/^[a-f0-9]{64}$/.test(part.sha256))throw Error('Invalid voice chunk.');
+   status(id,'Loading GitHub voice model · '+Math.floor(100*offset/result.length)+'%');
+   const chunk=await (await request(part.path)).arrayBuffer();
+   if(chunk.byteLength!==part.bytes||await checksum(chunk)!==part.sha256)throw Error('Voice chunk checksum mismatch.');
+   result.set(new Uint8Array(chunk),offset);offset+=chunk.byteLength;
+  }
+  if(offset!==result.length||await checksum(result.buffer)!==spec.sha)throw Error('Reassembled voice checksum mismatch.');
+  if(cache)try{await cache.put(url,new Response(result.buffer));await cache.put(url+'.json',new Response(configBytes));}catch{}
+  status(id,'GitHub voice model verified · 100%');
+  return {bytes:result.buffer,config};
+ }catch{
+  status(id,'GitHub model unavailable; using original Hugging Face model…');
+  const config=JSON.parse(new TextDecoder().decode(await asset(url+'.json')));
+  const bytes=await asset(url,spec.sha);return {bytes,config};
+ }
+}
 async function model(key,id){
  if(loaded?.key===key)return loaded;
  const spec=MODELS[key];if(!spec)throw Error('Unknown voice model.');
@@ -40,10 +86,8 @@ async function model(key,id){
  }
  if(loaded){await loaded.session.release();loaded=null;}
  status(id,'Loading German voice model (first use downloads model files)…');
- const url=ROOT+spec.path;
- const config=JSON.parse(new TextDecoder().decode(await asset(url+'.json')));
+ const {config,bytes}=await mirrorModel(key,spec,id);
  if(config.espeak?.voice!=='de'||!Number.isFinite(config.audio?.sample_rate)||config.audio.sample_rate<8000||config.audio.sample_rate>48000)throw Error('Unexpected German voice configuration.');
- const bytes=await asset(url,spec.sha);
  const session=await self.ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
  loaded={key,config,session};return loaded;
 }
