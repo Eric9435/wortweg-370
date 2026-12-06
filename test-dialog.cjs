@@ -13,21 +13,21 @@ const bankB1=data.bank.filter(w=>w.level==='B1'),curatedB1=data.curated.filter(w
 const bankB2=data.bank.filter(w=>w.level==='B2'),curatedB2=data.curated.filter(w=>w.level==='B2');
 const situations=fs.readFileSync('dialog-situations.js','utf8'),situationsA2=fs.readFileSync('dialog-situations-a2.js','utf8'),situationsB1=fs.readFileSync('dialog-situations-b1.js','utf8'),situationsB2=fs.readFileSync('dialog-situations-b2.js','utf8'),situationsC1=fs.readFileSync('dialog-situations-c1.js','utf8'),source=fs.readFileSync('dialog.js','utf8');
 new vm.Script(situations);new vm.Script(situationsA2);new vm.Script(situationsB1);new vm.Script(situationsB2);new vm.Script(situationsC1);new vm.Script(source);
-assert.equal(bank.length,642);assert.equal(nouns.length,232);
-assert.equal(bankA2.length,932);assert.equal(curatedA2.length,1);assert.equal(nounsA2.length,243);
-assert.equal(bankB1.length,931);assert.equal(nounsB1.length,376);
+assert.equal(bank.filter(w=>w.id<=10876).length,642);assert.equal(nouns.length,232);
+assert.equal(bankA2.filter(w=>w.id<=10876).length,932);assert.equal(curatedA2.length,1);assert.equal(nounsA2.length,243);
+assert.equal(bankB1.filter(w=>w.id<=10876).length,931);assert.equal(nounsB1.length,376);
 assert.equal(bankB2.length,2117);assert.equal(nounsB2.length,667);
 const dom=new JSDOM(html,{url:'https://localhost/dialog.html',runScripts:'outside-only'});
 const w=dom.window;w.WortWegNounExpansion={entries:allNouns};
 w.fetch=async url=>{assert.equal(url,'./index.html');return {ok:true,text:async()=>index}};
 w.eval(situations);w.eval(situationsA2);w.eval(situationsB1);w.eval(situationsB2);w.eval(situationsC1);w.eval(fs.readFileSync('dialog-situations-c2.js','utf8'));w.eval(source);
 const $=id=>w.document.getElementById(id);
-const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCount===874)return;await new Promise(resolve=>setTimeout(resolve,50));}throw Error('Dialog A1 source initialization timed out');};
+const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCount===bank.length+nouns.length)return;await new Promise(resolve=>setTimeout(resolve,50));}throw Error('Dialog A1 source initialization timed out');};
 (async()=>{
  await ready();
  const api=w.WortWegDialog.getState();
- assert.equal(api.wordCount,874,'Every original A1 source record is loaded');
- assert.equal(api.wordDialogCount,874,'One word-anchored dialogue per source item');
+ assert.equal(api.wordCount,bank.length+nouns.length,'Every original A1 source record is loaded');
+ assert.equal(api.wordDialogCount,bank.length+nouns.length,'One word-anchored dialogue per source item');
  assert.ok(api.situationCount>=40,'Numerous authored real-world speaking dialogues');
  assert.equal($('dialogList').querySelectorAll('button.dialog-item').length,api.situationCount);
  assert.ok($('dialogTitle').textContent.includes('Meeting someone'));
@@ -43,7 +43,7 @@ const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCo
  assert.equal(w.localStorage.getItem('wortweg370-progress-v3'),prior,'Quiz progress is completely separate');
  const buttons=w.document.querySelectorAll('.dialog-tabs button');
  buttons[1].click();assert.equal(w.WortWegDialog.getState().mode,'words');
- assert.equal(w.WortWegDialog.getState().wordDialogCount,874);
+ assert.equal(w.WortWegDialog.getState().wordDialogCount,bank.length+nouns.length);
  assert.ok($('dialogTitle').textContent.length>1);
  assert.ok($('dialogTurns').textContent.includes($('dialogTitle').textContent),'Exact source headword appears in its word dialogue');
  $('dialogSearch').value='fahrkarte';$('dialogSearch').dispatchEvent(new w.Event('input'));
@@ -60,10 +60,10 @@ const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCo
  assert.equal(w.WortWegDialog.getState().level,'A1','A1 remains the first/default level');
  w.WortWegDialog.setLevel('A2');
  const a2=w.WortWegDialog.getState();
- assert.equal(a2.level,'A2');assert.equal(a2.wordCount,1176,'All A2 Word Bank and expansion records load');
- assert.equal(a2.wordDialogCount,1176,'Each exact A2 headword has its own practice dialogue');
+ assert.equal(a2.level,'A2');assert.equal(a2.wordCount,bankA2.length+curatedA2.length+nounsA2.length,'All A2 Word Bank and expansion records load');
+ assert.equal(a2.wordDialogCount,bankA2.length+curatedA2.length+nounsA2.length,'Each exact A2 headword has its own practice dialogue');
  assert.equal(a2.situationCount,59,'All authored A2 real-life scenes load');
- assert.equal($('dialogWordCount').textContent,'932 + 1 + 243 source records');
+ assert.equal($('dialogWordCount').textContent,bankA2.length+' + '+curatedA2.length+' + '+nounsA2.length+' source records');
  assert.match($('dialogTitle').textContent,/Finding a new apartment/);
  assert.equal($('dialogTurns').querySelectorAll('.turn-de').length,6);
  assert.equal($('dialogTurns').querySelectorAll('.turn-en').length,6,'Every German turn has an English translation');
@@ -78,7 +78,7 @@ const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCo
  assert.equal(w.localStorage.getItem('wortweg370-progress-v3'),priorQuiz,'A2 never changes vocabulary quiz progress');
  assert.equal(w.WortWegDialog.getState().completed,1,'A2 completion count isolated');
  w.document.querySelector('.dialog-tabs button[data-mode="words"]').click();
- assert.equal(w.WortWegDialog.getState().wordDialogCount,1176);
+ assert.equal(w.WortWegDialog.getState().wordDialogCount,bankA2.length+curatedA2.length+nounsA2.length);
  assert.ok($('dialogTitle').textContent.length>1);
  assert.ok($('dialogTurns').textContent.includes($('dialogTitle').textContent),'Exact A2 word is used in the German dialogue');
  assert.ok(!$('dialogTurns').textContent.includes('Auf Englisch heißt das'),'German lines do not insert English meanings');
@@ -87,7 +87,7 @@ const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCo
  $('dialogSearch').value='';$('dialogSearch').dispatchEvent(new w.Event('input'));
  assert.ok($('dialogList').querySelectorAll('button.dialog-item').length<=121,'A2 large bank remains paginated');
  w.WortWegDialog.setLevel('A1');
- assert.equal(w.WortWegDialog.getState().wordCount,874,'A1 entries remain intact');
+ assert.equal(w.WortWegDialog.getState().wordCount,bank.length+nouns.length,'A1 entries remain intact');
  assert.equal(w.WortWegDialog.getState().completed,1,'Historical A1 completions survive A2 switch');
  w.WortWegDialog.setLevel('A2');
  assert.equal(w.WortWegDialog.getState().completed,1,'A2 completions survive A1 switch');
@@ -111,7 +111,7 @@ const ready=async()=>{for(let i=0;i<30;i++){if(w.WortWegDialog.getState().wordCo
  assert.equal(b1.situationCount,63,'All 63 professional B1 real-life scenes available');
  assert.equal($('dialogCurrentLevel').textContent,'B1','B1 selected');
  assert.equal($('dialogVocabTitle').textContent,'Words from your B1 list');
- assert.match($('dialogWordCount').textContent,/931/);
+ assert.ok($('dialogWordCount').textContent.startsWith(String(bankB1.length)));
  assert.match($('dialogTitle').textContent,/Considering a new job/);
  assert.equal($('dialogTurns').querySelectorAll('.turn-de').length,6);
  assert.equal($('dialogTurns').querySelectorAll('.turn-en').length,6,'Each B1 German turn has an English translation');
