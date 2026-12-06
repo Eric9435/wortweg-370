@@ -303,8 +303,9 @@ const voices=[
  ['neural:emotional:surprised','AI · Thorsten — surprised'],
  ['neural:emotional:whisper','AI · Thorsten — whisper']
 ];
-let worker=null,context=null,source=null,active=null,sequence=0;
+let worker=null,context=null,source=null,active=null,sequence=0,pending=null,prefetched=null;
 const isVoice=value=>voices.some(v=>v[0]===value);
+const keyFor=(text,voice,rate)=>JSON.stringify([text,voice,rate]);
 function unlock(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  if(!context||context.state==='closed')context=new AC();
@@ -315,47 +316,79 @@ function finish(job,ok,error){
  active=null;clearTimeout(job.timeout);
  if(error)job.reject(error);else job.resolve(ok);
 }
-function cancel(){
- const job=active;const inFlight=job&&!job.audioStarted;
- if(job)finish(job,false);
- if(source){try{source.stop();}catch{}source=null;}
- if(inFlight&&worker){worker.terminate();worker=null;}
+function settleGeneration(job,error,data){
+ if(pending!==job)return;
+ pending=null;clearTimeout(job.timeout);
+ if(error)job.reject(error);else job.resolve(data);
 }
-function fail(job,error){if(worker){worker.terminate();worker=null;}finish(job,false,error);}
+function resetGeneration(error){
+ prefetched=null;
+ if(pending){const job=pending;if(worker){worker.terminate();worker=null;}settleGeneration(job,error||Error('Generation cancelled.'));}
+}
+function cancel(){
+ const job=active;if(job)finish(job,false);
+ if(source){const node=source;source=null;try{node.stop();}catch{}}
+ // Keep the loaded model when idle, but never retain private sentence audio on stop/lock/seek.
+ resetGeneration();
+}
 function getWorker(){
  if(worker)return worker;
  const w=new Worker(new URL('./audiobook-neural-worker.js?v=1',document.baseURI));worker=w;
- w.onerror=()=>{if(worker!==w)return;const job=active;w.terminate();worker=null;if(job)finish(job,false,Error('Neural voice engine could not start.'));};
- w.onmessage=async e=>{
-  const m=e.data,job=active;if(worker!==w||!job||m?.id!==job.id)return;
-  if(m.kind==='status'){job.progress(m.message);return;}
-  if(m.kind==='error'){fail(job,Error(m.message));return;}
+ w.onerror=()=>{if(worker!==w)return;const job=pending;w.terminate();worker=null;if(job)settleGeneration(job,Error('Neural voice engine could not start.'));};
+ w.onmessage=e=>{
+  const m=e.data,job=pending;if(worker!==w||!job||m?.id!==job.id)return;
+  if(m.kind==='status'){job.message=m.message;job.progress(m.message);return;}
+  if(m.kind==='error'){settleGeneration(job,Error(m.message));return;}
   if(m.kind!=='audio')return;
-  try{
-   if(!(m.pcm instanceof ArrayBuffer)||!m.pcm.byteLength||!Number.isFinite(m.sampleRate))throw Error('Invalid generated audio.');
-   if(!context)throw Error('Audio playback unavailable.');
-   if(context.state==='suspended')await context.resume();
-   if(active!==job)return;if(context.state!=='running')throw Error('Tap the screen to enable sound.');
-   const pcm=new Float32Array(m.pcm);
-   const buffer=context.createBuffer(1,pcm.length,m.sampleRate);buffer.copyToChannel(pcm,0);
-   const node=context.createBufferSource();node.buffer=buffer;
-   node.connect(context.destination);source=node;job.audioStarted=true;
-   clearTimeout(job.timeout);job.timeout=setTimeout(()=>{if(active===job){try{node.stop();}catch{}finish(job,false,Error('Neural audio playback timed out.'));}},Math.max(15000,buffer.duration*1000+12000));
-   node.onended=()=>{if(source===node)source=null;finish(job,true);};
-   job.progress('');node.start();
-  }catch(err){fail(job,err);}
+  if(!(m.pcm instanceof ArrayBuffer)||!m.pcm.byteLength||!Number.isFinite(m.sampleRate)||m.sampleRate<8000||m.sampleRate>48000){settleGeneration(job,Error('Invalid generated audio.'));return;}
+  settleGeneration(job,null,{pcm:m.pcm,sampleRate:m.sampleRate});
  };
  return w;
 }
-function speak(text,voice,rate,progress=()=>{}){
- if(!isVoice(voice))return Promise.reject(Error('Unknown German AI voice.'));
- cancel();unlock();
+function generate(text,voice,rate,progress=()=>{}){
+ if(pending)return Promise.reject(Error('German voice engine is busy.'));
  return new Promise((resolve,reject)=>{
   const [,model,style]=voice.split(':');
-  const job={id:++sequence,resolve,reject,progress,audioStarted:false};
-  active=job;
-  job.timeout=setTimeout(()=>fail(job,Error('Neural voice download or generation timed out.')),240000);
-  try{getWorker().postMessage({kind:'speak',id:job.id,text,model,style,rate});}catch(err){fail(job,err);}
+  const job={id:++sequence,resolve,reject,progress,message:''};pending=job;
+  job.timeout=setTimeout(()=>{if(pending!==job)return;if(worker){worker.terminate();worker=null;}settleGeneration(job,Error('Neural voice download or generation timed out.'));},240000);
+  try{getWorker().postMessage({kind:'speak',id:job.id,text,model,style,rate});}catch(err){settleGeneration(job,err);}
+ });
+}
+function prepareNext(text,voice,rate){
+ if(!text||pending||prefetched)return;
+ const entry={key:keyFor(text,voice,rate),promise:null};
+ prefetched=entry;
+ // One lookahead sentence only; no disk storage, upload or parallel worker.
+ entry.promise=generate(text,voice,rate).catch(()=>{if(prefetched===entry)prefetched=null;return null;});
+}
+function speak(text,voice,rate,progress=()=>{},nextText=''){
+ if(!isVoice(voice))return Promise.reject(Error('Unknown German AI voice.'));
+ if(active)cancel();
+ unlock();
+ const key=keyFor(text,voice,rate);
+ let entry=prefetched;
+ if(entry?.key!==key){if(entry||pending)resetGeneration();entry=null;}else prefetched=null;
+ return new Promise((resolve,reject)=>{
+  const job={resolve,reject,timeout:null};active=job;
+  (async()=>{
+   try{
+    let audio;
+    if(entry){if(pending){progress(pending.message||'Preparing buffered German narration…');pending.progress=progress;}audio=await entry.promise;}
+    if(active!==job)return;
+    if(!audio)audio=await generate(text,voice,rate,progress);
+    if(active!==job)return;
+    if(!context)throw Error('Audio playback unavailable.');
+    if(context.state==='suspended')await context.resume();
+    if(active!==job)return;if(context.state!=='running')throw Error('Tap the screen to enable sound.');
+    const pcm=new Float32Array(audio.pcm);
+    const buffer=context.createBuffer(1,pcm.length,audio.sampleRate);buffer.copyToChannel(pcm,0);
+    const node=context.createBufferSource();node.buffer=buffer;node.connect(context.destination);source=node;
+    job.timeout=setTimeout(()=>{if(active===job){if(source===node)source=null;resetGeneration();finish(job,false,Error('Neural audio playback timed out.'));try{node.stop();}catch{}}},Math.max(15000,buffer.duration*1000+12000));
+    node.onended=()=>{if(source===node)source=null;finish(job,true);};
+    progress('');node.start();
+    prepareNext(nextText,voice,rate);
+   }catch(err){if(active!==job)return;resetGeneration();finish(job,false,err);if(source){const node=source;source=null;try{node.stop();}catch{}}}
+  })();
  });
 }
 window.WortWegNeural={voices,isVoice,unlock,speak,cancel};
@@ -382,7 +415,7 @@ function stop(){playing=false;epoch++;clearTimeout(timer);window.WortWegNeural?.
 function refreshVoices(){voiceList=window.speechSynthesis?.getVoices().filter(v=>/^de(?:[-_]|$)/i.test(v.lang))||[];const old=$('voice').value;let preferred='';try{preferred=localStorage.getItem('wortweg-audiobook-voice-v2')||'';}catch{}$('voice').replaceChildren(new Option('Automatic German voice',''));if(window.WortWegNeural){const group=document.createElement('optgroup');group.label='German neural AI voices (local, first-use download)';window.WortWegNeural.voices.forEach(([value,label])=>group.append(new Option(label,value)));$('voice').append(group);}voiceList.forEach(v=>$('voice').add(new Option(v.name+' · '+v.lang+(v.localService?' · local':''),v.voiceURI)));const valid=value=>window.WortWegNeural?.isVoice(value)||voiceList.some(v=>v.voiceURI===value);$('voice').value=valid(old)?old:valid(preferred)?preferred:'';$('neural-hint').hidden=!window.WortWegNeural?.isVoice($('voice').value);}
 function speakNative(text,token,voice){return new Promise(resolve=>{let settled=false,watch;function finish(ok){if(settled)return;settled=true;clearTimeout(watch);resolve(ok);}const u=new SpeechSynthesisUtterance(text);utterance=u;u.lang=voice.lang;u.voice=voice;u.rate=Number($('rate').value);u.onboundary=e=>{if(token!==epoch)return;wordSpans.forEach(w=>w.el.classList.toggle('spoken',e.charIndex>=w.start&&e.charIndex<w.end));};u.onend=()=>finish(true);u.onerror=()=>finish(false);u.onstart=()=>{clearTimeout(watch);watch=setTimeout(()=>{if(token===epoch)speechSynthesis.cancel();finish(false)},Math.max(30000,text.length*260/Number($('rate').value)));};watch=setTimeout(()=>{if(token===epoch)speechSynthesis.cancel();finish(false)},12000);try{speechSynthesis.speak(u);}catch{finish(false);}});}
 async function run(token){if(!playing||token!==epoch||!book)return;render();const s=book.items[index];const v=voiceList.find(v=>v.voiceURI===$('voice').value)||voiceList.find(v=>/^de[-_]DE$/i.test(v.lang)&&v.localService)||voiceList.find(v=>v.localService)||voiceList[0];let ok=false;
-try{if(window.WortWegNeural?.isVoice($('voice').value)){const selected=$('voice').value;const label=window.WortWegNeural.voices.find(x=>x[0]===selected)?.[1]||'German AI voice';ok=await window.WortWegNeural.speak(s.de,selected,Number($('rate').value),message=>{if(token!==epoch||!playing)return;$('neural-notice').textContent=message;$('neural-notice').hidden=!message;status(message||label+' · local neural narration');});}else if(v&&window.SpeechSynthesisUtterance){status('German narration · '+v.name);ok=await speakNative(s.de,token,v);}else if(window.WortWegAudio?.speakAsync){status('German offline fallback · fixed speed; no word timing');ok=await window.WortWegAudio.speakAsync(s.de,'de');}else{status('No German voice available. Install a German system voice.');}}catch(err){if(token!==epoch||!playing)return;stop();const message=String(err?.message||err);status(message+' Select another voice or press Play to retry.');$('neural-notice').textContent=message+' — tap Controls to change voice';$('neural-notice').hidden=false;return;}
+try{if(window.WortWegNeural?.isVoice($('voice').value)){const selected=$('voice').value;const label=window.WortWegNeural.voices.find(x=>x[0]===selected)?.[1]||'German AI voice';ok=await window.WortWegNeural.speak(s.de,selected,Number($('rate').value),message=>{if(token!==epoch||!playing)return;$('neural-notice').textContent=message;$('neural-notice').hidden=!message;status(message||label+' · local neural narration');},book.items[index+1]?.de||'');}else if(v&&window.SpeechSynthesisUtterance){status('German narration · '+v.name);ok=await speakNative(s.de,token,v);}else if(window.WortWegAudio?.speakAsync){status('German offline fallback · fixed speed; no word timing');ok=await window.WortWegAudio.speakAsync(s.de,'de');}else{status('No German voice available. Install a German system voice.');}}catch(err){if(token!==epoch||!playing)return;stop();const message=String(err?.message||err);status(message+' Select another voice or press Play to retry.');$('neural-notice').textContent=message+' — tap Controls to change voice';$('neural-notice').hidden=false;return;}
 if(token!==epoch||!playing)return;if(!ok){stop();status('Audio could not finish. Install/select a German voice and press Play to retry this sentence.');return;}
 if(index>=book.items.length-1){stop();save(false);status('Book finished.');return;}timer=setTimeout(()=>{if(token!==epoch||!playing)return;index++;render();save(false);run(token);},Number($('gap').value)*1000);}
 function play(){if(!book)return;if(playing){stop();save(false);status('Paused · resumes at the current sentence');return;}refreshVoices();if(window.WortWegNeural?.isVoice($('voice').value))window.WortWegNeural.unlock();playing=true;const token=++epoch;run(token);}
