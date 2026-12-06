@@ -193,6 +193,10 @@ jobs:
         run: node test-flashcard-seen.cjs
       - name: Verify dynamic lessons, offline cache, and secure account separation
         run: node test-live-content.cjs
+      - name: Verify A1-B1 Goethe studio filters, practice, merged reference and progress
+        run: |
+          node --check goethe-vocabulary-studio.js
+          node test-goethe-a1-b1-studio.cjs
       - name: Check network-first website lesson updates
         run: node test-serviceworker-updates.cjs
       - name: Verify Android update scripts and public version baseline
