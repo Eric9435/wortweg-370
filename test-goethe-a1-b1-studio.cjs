@@ -22,7 +22,10 @@ async function exercise(source,html,index,live,headwords){
  const data=JSON.parse(live),supp=data.lessons.filter(l=>l.id.startsWith('exam-gap-')).flatMap(l=>l.words);
  assert(supp.length>=88,'exam supplement data must include at least 88 words');
  assert(!e('studioMenu').hidden,'built-in study should open without importing');
- const added=JSON.parse(headwords).entries;
+ const hd=JSON.parse(headwords),added=hd.entries;
+ assert(hd.independentAudit&&hd.examMembership,'independent exam reference data');
+ menu('exam');for(const lv of ['A1','A2','B1']){e('studyLevel').value=lv;e('studyLevel').onchange();const target=hd.independentAudit.levels[lv].reference;assert(e('count').textContent.startsWith(target+' '),lv+' independent reference matches rendered count');assert(e('stats').textContent.includes(lv+' independent alphabetical reference'),'coverage shown '+lv);}
+ e('studyLevel').value='A1';e('studyLevel').onchange();e('search').value='Geburtsjahr';e('search').oninput();assert(e('count').textContent.startsWith('1 '),'new adult A1 word searchable');e('studyLevel').value='ALL';e('studyLevel').onchange();
  assert(added.length>=2342,'added German vocabulary exists');
  assert(new Set(added.map(w=>w.de)).size===added.length,'headwords unique');
  assert(added.every(w=>w.en?.trim()&&w.my?.trim()&&/\p{Script=Myanmar}/u.test(w.my)),'all added words have bilingual study glosses');
