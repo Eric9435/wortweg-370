@@ -38,7 +38,23 @@ def main():
     if args.missing_from:
         already=set()
         for f in Path(args.missing_from).glob("*/manifest-v1.json"):
-            already.update(json.loads(f.read_text())["entries"])
+            manifest=json.loads(f.read_text())
+            if manifest.get("version")!=1 or manifest.get("provider")!="Nara Mini v1 / Shoon (Neural)":continue
+            groups={}
+            for text,value in manifest.get("entries",{}).items():
+                if isinstance(value,list) and len(value)==3:
+                    name,offset,length=value
+                    if isinstance(name,str) and re.fullmatch(r"pack-[0-9a-f]{20}\.bin",name) and isinstance(offset,int) and isinstance(length,int):
+                        groups.setdefault(name,[]).append((text,offset,length))
+            for name,group in groups.items():
+                try:blob=(f.parent/name).read_bytes()
+                except OSError:continue
+                if len(blob)!=manifest.get("shards",{}).get(name) or name!="pack-"+hashlib.sha256(blob).hexdigest()[:20]+".bin":continue
+                for text,offset,length in group:
+                    if offset<0 or length<100 or offset+length>len(blob):continue
+                    clip=blob[offset:offset+length]
+                    if clip.startswith(b"ID3") or clip[0]==255 and clip[1]&224==224:
+                        already.add(text)
         selected=[t for t in selected if t not in already]
         print("Reusing existing audio; remaining",len(selected),flush=True)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
