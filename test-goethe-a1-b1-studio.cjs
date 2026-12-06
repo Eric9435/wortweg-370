@@ -25,11 +25,12 @@ async function exercise(source,html,index,live,headwords){
  const added=JSON.parse(headwords).entries;
  assert(added.length>=2342,'added German vocabulary exists');
  assert(new Set(added.map(w=>w.de)).size===added.length,'headwords unique');
+ assert(added.every(w=>w.en?.trim()&&w.my?.trim()&&/\p{Script=Myanmar}/u.test(w.my)),'all added words have bilingual study glosses');
  menu('headwords');assert(e('count').textContent.startsWith(added.length+' '),'all added words visible without import');
  e('studyLevel').value='B1';e('studyLevel').onchange();
  assert(e('count').textContent.startsWith(added.filter(w=>w.level==='B1').length+' '),'added B1 level filter');
  e('search').value='abbiegen';e('search').oninput();assert(e('count').textContent.startsWith('1 '),'new German word searchable');
- const headrow=e('items').children[0];headrow.children[headrow.children.length-1].children[0].click();assert(audio.pop()==='abbiegen','added word audio');
+ const headrow=e('items').children[0];const nodes=n=>[n,...n.children.flatMap(nodes)];const sample=added.find(w=>w.de==='abbiegen');assert(nodes(headrow).some(n=>n.value===sample.en)&&nodes(headrow).some(n=>n.value===sample.my),'both added glosses rendered');assert(!e('start').disabled,'translated headword can be practised');e('start').click();e('reveal').click();assert(e('card').textContent.includes(sample.en)&&e('card').textContent.includes(sample.my),'added word flashcard includes both glosses');e('end').click();const headrow2=e('items').children[0];headrow2.children[headrow2.children.length-1].children[0].click();assert(audio.pop()==='abbiegen','added word audio');
  headrow.children[headrow.children.length-1].children[2].click();assert(JSON.parse(storage.getItem('wortweg-goethe-private-v1')).progress.abbiegen.known===true,'added word known status persists');
  e('studyLevel').value='ALL';e('studyLevel').onchange();
  menu('supplement');assert(e('count').textContent.startsWith(supp.length+' '),'all supplement words visible');
