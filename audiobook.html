@@ -33,4 +33,33 @@ $('clear').onclick=async()=>{if(!confirm('Remove the locally stored book and pro
 $('demo').onclick=()=>{load({title:'WortWeg · Audiobook demo',chapters:['Lesen'],items:[{de:'Ich lese ein Buch.',my:'ကျွန်တော် စာအုပ်တစ်အုပ် ဖတ်နေတယ်။',align:[{de:'Ich',my:'ကျွန်တော်'},{de:'lese',my:'ဖတ်နေတယ်'},{de:'ein Buch',my:'စာအုပ်တစ်အုပ်'}]},{de:'Das Buch ist sehr interessant.',my:'ဒီစာအုပ်က အရမ်းစိတ်ဝင်စားဖို့ကောင်းတယ်။',align:[{de:'Das Buch',my:'ဒီစာအုပ်က'},{de:'sehr interessant',my:'အရမ်းစိတ်ဝင်စားဖို့ကောင်းတယ်'}]}]});save();};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,button,dialog'))return;if(e.code==='Space'){e.preventDefault();play();}else if(e.key==='ArrowRight')seek(index+1);else if(e.key==='ArrowLeft')seek(index-1);});
 window.addEventListener('pagehide',()=>{stop();});window.speechSynthesis?.addEventListener('voiceschanged',refreshVoices);refreshVoices();render();Promise.all([store('readonly'),store('readonly',null,'progress')]).then(([s,p])=>{if(s?.book&&!book){const position=p||s;$('rate').value=position.rate||'1';$('gap').value=position.gap||'1';load(s.book,position.index);status('Saved position restored.');}}).catch(()=>status('Device storage unavailable; import still works for this session.'));
+
+/* Private launcher: explicit user-opened tab; book data stays client-side. */
+if(new URLSearchParams(location.search).get('private-launch')==='1' && window.opener){
+ const parent=window.opener, nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+ let accepted=false, busy=false;
+ const receive=async event=>{
+  if(accepted||busy||event.source!==parent||event.origin!=='null'||event.data?.type!=='wortweg-private-book-v1'||event.data.nonce!==nonce)return;
+  busy=true;
+  try{
+   const next=validate(event.data.book);
+   const existing=await Promise.all([store('readonly'),store('readonly',null,'progress')]).catch(()=>[null,null]);
+   const same=existing[0]?.book?.title===next.title;
+   const prior=same?(existing[1]||existing[0]):null;
+   if(same&&existing[0].book.items.length===next.items.length){
+    for(let i=0;i<next.items.length;i++){const old=existing[0].book.items[i];if(old.de===next.items[i].de&&old.my&&!next.items[i].my){next.items[i].my=old.my;next.items[i].align=old.align||[];}}
+   }
+   if(prior){$('rate').value=prior.rate||'1';$('gap').value=prior.gap||'1';}
+   load(next,prior?.index||0);save();await saveQueue;
+   const persisted=await store('readonly').then(x=>x?.book?.title===next.title&&x.book.items.length===next.items.length).catch(()=>false);
+   accepted=true;window.removeEventListener('message',receive);
+   history.replaceState(null,'',location.pathname);
+   status(persisted?'Private book ready. Press Play German. Saved on this browser.':'Private book ready for this session. Browser storage unavailable.');
+   parent.postMessage({type:'wortweg-private-loaded-v1',nonce,persisted},'*');
+  }catch(err){status('Private launch failed: '+err.message);parent.postMessage({type:'wortweg-private-error-v1',nonce},'*');}
+  finally{busy=false;}
+ };
+ window.addEventListener('message',receive);
+ parent.postMessage({type:'wortweg-private-ready-v1',nonce},'*');
+}
 })();</script><script src="./audiobook-words.js"></script></body></html>
