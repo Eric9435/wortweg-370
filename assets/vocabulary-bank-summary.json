@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "scope": "Main Word Bank records; each record counted once by its primary CEFR level. Cross-level Goethe membership is tracked separately.",
+  "total": 13461,
+  "levels": {
+    "A1": 1007,
+    "A2": 1419,
+    "B1": 2664,
+    "B2": 2117,
+    "C1": 3088,
+    "C2": 3166
+  },
+  "goetheAlphabeticalReference": {
+    "A1": 681,
+    "A2": 1163,
+    "B1": 2933
+  },
+  "originalIdsPreserved": 10876,
+  "source": "assets/exam-headword-supplement.json + content/v1/pack.json"
+}
