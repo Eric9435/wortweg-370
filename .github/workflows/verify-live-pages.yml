@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest CI run for each branch; release/model publishing is separate.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   live-smoke:
     runs-on: ubuntu-latest

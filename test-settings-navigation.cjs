@@ -18,6 +18,7 @@ function bootstrap(){
 const tick=()=>new Promise(resolve=>setTimeout(resolve,5));
 (async()=>{
  const {dom,w,$}=bootstrap();
+ try {
  const nav=w.WortWegSettingsNavigation;
  assert.ok(nav,'Settings navigation initializes');
  assert.equal($('ww-settings-hub').hidden,false,'First entry displays only the compact Settings hub');
@@ -118,6 +119,8 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,5));
  await tick();
  assert.equal(nav.getCurrent(),null);
  assert.equal($('ww-settings-hub').hidden,false);
- dom.window.close();
  console.log('PASS: one-page Settings hub, account/profile, iOS-style switch compatibility, native reminders, late update modules, support/privacy, preserved storage and navigation.');
+ } finally {
+  dom.window.close();
+ }
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -5,9 +5,14 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+# Keep only the newest CI run for each branch; release/model publishing is separate.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Validate every trilingual vocabulary record
@@ -236,6 +241,7 @@ jobs:
       - name: Verify all topic titles have functioning MCQs and isolated practice
         run: node test-topic-quiz-ready.cjs
       - name: Verify compact Settings navigation and all existing controls
+        timeout-minutes: 2
         run: node test-settings-navigation.cjs
       - name: Verify card-free UI and authentication entry
         run: node mobile/scripts/test-ui.mjs
