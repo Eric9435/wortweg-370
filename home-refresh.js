@@ -11,6 +11,7 @@ const actions=[
  {id:'learn',icon:'↗',title:'Learn vocabulary',caption:'Continue learning',run:()=>clickExisting('.ww-menu-primary')||clickExisting('[data-nav="topics"]')},
  {id:'complete-reading',icon:'▤',title:'Complete Reading',caption:'A1–C2 levels · German & English',run:()=>{window.location.href='./complete-reading.html';return true;}},
  {id:'audiobook',icon:'♫',title:'Audiobook · Hörbuch',caption:'German voice · Myanmar subtitles · Private books',run:()=>{window.location.href='./audiobook.html';return true;}},
+ {id:'daily-conversation',icon:'▶',title:'Daily German 3000+',caption:'3,317 sentences · German, Myanmar & English · Audio',run:()=>{window.location.href='./daily-conversation.html';return true;}},
  {id:'dialog',icon:'◉',title:'Dialog',caption:'A1–C2 conversations · source-based practice',run:()=>{window.location.href='./dialog.html';return true;}},
  {id:'write',icon:'✎',title:'Writing',caption:'Memorize by typing',run:()=>{if(window.WortWegWriting?.open){window.WortWegWriting.open();return true;}return clickExisting('#ww-writing-launch');}},
  {id:'flashcards',icon:'▣',title:'Flashcards',caption:'Flip all vocabulary words',run:()=>{if(window.WortWegFlashcards?.open){window.WortWegFlashcards.open();return true;}return clickExisting('#ww-flashcards-launch');}},
