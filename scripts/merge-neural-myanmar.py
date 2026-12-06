@@ -1,5 +1,5 @@
 """Merge reusable audio parts without mutating input manifests; validate current source coverage."""
-import json,sys,shutil,re,unicodedata
+import json,sys,shutil,re,unicodedata,hashlib
 from pathlib import Path
 root=Path(sys.argv[1]);out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
 manifests=sorted(root.glob("*/manifest-v1.json"))
@@ -12,12 +12,27 @@ expected=set().union(*levels.values())
 entries={};shards={}
 for path in manifests:
     p=path.parent;j=json.loads(path.read_text())
-    for key,value in j["entries"].items():
-        if key in expected and value[0] in j["shards"]:
-            entries[key]=value
-            shards[value[0]]=j["shards"][value[0]]
-            dest=out/value[0]
-            if not dest.exists():shutil.copyfile(p/value[0],dest)
+    if j.get("version")!=1 or j.get("provider")!="Nara Mini v1 / Shoon (Neural)":continue
+    groups={}
+    for key,value in j.get("entries",{}).items():
+        if key not in expected or not isinstance(value,list) or len(value)!=3:continue
+        name,offset,length=value
+        if isinstance(name,str) and re.fullmatch(r"pack-[0-9a-f]{20}\.bin",name) and isinstance(offset,int) and isinstance(length,int):
+            groups.setdefault(name,[]).append((key,value))
+    for name,group in groups.items():
+        try:blob=(p/name).read_bytes()
+        except OSError:continue
+        if len(blob)!=j.get("shards",{}).get(name) or name!="pack-"+hashlib.sha256(blob).hexdigest()[:20]+".bin":continue
+        valid=[]
+        for key,value in group:
+            _,offset,length=value
+            if offset<0 or length<100 or offset+length>len(blob):continue
+            clip=blob[offset:offset+length]
+            if clip.startswith(b"ID3") or clip[0]==255 and clip[1]&224==224:valid.append((key,value))
+        if valid:
+            dest=out/name
+            if not dest.exists():dest.write_bytes(blob)
+            entries.update(valid);shards[name]=len(blob)
     for f in p.iterdir():
         if f.name.startswith("NARA-") or f.name=="README.md":shutil.copyfile(f,out/f.name)
 missing=expected-set(entries)
