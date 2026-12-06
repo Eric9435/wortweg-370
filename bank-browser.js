@@ -42,7 +42,7 @@
  const toolbar=make('div','ww-bank-tools');toolbar.id='ww-bank-toolbar';
  toolbar.append(button('Search vocabulary',()=>openLevel('ALL',false,true)));
  const source=make('a','ww-bank-source','Goethe official PDF');source.href='https://www.goethe.de/pro/relaunch/prf/id/Goethe-Zertifikat_B1_Wortliste.pdf';source.target='_blank';source.rel='noopener noreferrer';
- const studio=make('a','ww-bank-source','B1 Vocabulary Studio');studio.href='./goethe-vocabulary-studio.html';toolbar.append(source,studio);chooser.append(toolbar);
+ const studio=make('a','ww-bank-source','A1–B1 Vocabulary Studio');studio.href='./goethe-vocabulary-studio.html';toolbar.append(source,studio);chooser.append(toolbar);
  section.prepend(chooser);
  const detailHeading=make('div','ww-level-detail-heading');detailHeading.id='ww-bank-detail-heading';
  const detailBack=button('‹ All levels',()=>showLevels()),detailTitle=make('h2','','Vocabulary');
