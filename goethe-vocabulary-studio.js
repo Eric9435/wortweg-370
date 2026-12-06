@@ -8,14 +8,14 @@ let screen='home';
 let supplemental=[], baseline=[], levelFilter='ALL';
 const levels=['A1','A2','B1'];
 const refLevel=r=>levels.includes(r.referenceLevel)?r.referenceLevel:'B1';
-const refLabel=r=>r.referenceLevels?.length?'Personal Goethe '+r.referenceLevels.join('/')+(r.page?' · p. '+r.page:''):'WortWeg · '+r.level;
+const refLabel=r=>r.referenceLevels?.length?'Personal reference · '+r.referenceLevels.map(l=>l+(r.referencePages?.[l]?' p. '+r.referencePages[l]:'')).join(' / '):'WortWeg · '+r.level;
 const ready=r=>Boolean(r.en?.trim()&&r.my?.trim());
 let pack=null,notes={},progress={},entries=[],page=1,filtered=[],session=null,main=new Map(),noun=new Map(),verbs=new Map(),verbMy=new Map(),verbEn=new Map(),special=new Map(),catalogReady=false;
 function valid(p){return !!(p&&['wortweg-private-goethe-v1','wortweg-private-goethe-v2'].includes(p.schema)&&Array.isArray(p.entries)&&p.entries.length>0&&p.entries.length<=10000&&p.entries.every(r=>r&&typeof r.de==='string'&&r.de.trim()&&r.de.length<=150&&(r.page==null||(Number.isInteger(r.page)&&r.page>=1&&r.page<=200))&&(p.schema==='wortweg-private-goethe-v1'||levels.includes(r.referenceLevel))))}
 function mergePack(old,incoming,selected){
  const rows=new Map();
  for(const [p,isNew] of [[old,false],[incoming,true]])for(const r of p?.entries||[]){
-  const lv=p.schema==='wortweg-private-goethe-v1'?(isNew?selected:'B1'):refLevel(r);
+  const lv=p.schema==='wortweg-private-goethe-v1'?'B1':refLevel(r);
   const x={...r,de:norm(r.de),referenceLevel:lv}, k=lv+'\u0000'+norm(r.de);
   const prev=rows.get(k);rows.set(k,prev?{...prev,...x,en:x.en||prev.en,my:x.my||x.mm||prev.my||prev.mm}:x);
  }
@@ -24,8 +24,8 @@ function mergePack(old,incoming,selected){
  return result;
 }
 function parsePersonal(text,selected){
- const t=text.trim();if(t.startsWith('{')||t.startsWith('['))return JSON.parse(t);
- const entries=t.split(/\r?\n/).filter(Boolean).map(line=>{const [de,en='',my='']=line.split('\t');return {de:norm(de),en:en.trim(),my:my.trim(),referenceLevel:selected}});
+ const t=text.replace(/^\uFEFF/,'').trim();if(t.startsWith('{')||t.startsWith('['))return JSON.parse(t);
+ const entries=t.split(/\r?\n/).filter(line=>line.trim()&&!/^(de|german|deutsch)\t(en|english|englisch)(\t|$)/i.test(line)).map(line=>{const [de,en='',my='']=line.split('\t');return {de:norm(de),en:en.trim(),my:my.trim(),referenceLevel:selected}});
  return {schema:'wortweg-private-goethe-v2',entries};
 }
 function serialize(){return {pack,notes,progress}}
@@ -49,9 +49,9 @@ function rebuild(){
  for(const raw of [...baseline,...supplemental,...(pack?.entries||[])]){
   const de=norm(raw.de);if(!de)continue;
   const prev=merged.get(de);
-  const refs=new Set(prev?.referenceLevels||[]);
-  if(!raw.builtIn)refs.add(refLevel(raw));
-  merged.set(de,{...prev,...raw,de,en:raw.en||prev?.en,my:raw.my||raw.mm||prev?.my,referenceLevels:[...refs],builtIn:!!raw.builtIn&&!refs.size});
+  const refs=new Set(prev?.referenceLevels||[]),referencePages={...prev?.referencePages};
+  if(!raw.builtIn){const lv=refLevel(raw);refs.add(lv);if(raw.page)referencePages[lv]=raw.page;}
+  merged.set(de,{...prev,...raw,de,en:raw.en||prev?.en,my:raw.my||raw.mm||prev?.my,referenceLevels:[...refs],referencePages,builtIn:!!raw.builtIn&&!refs.size});
  }
  for(const raw of merged.values()){
  const de=raw.de;
@@ -60,12 +60,12 @@ function rebuild(){
  const local=Object.hasOwn(notes,id)?notes[id]:{};
  const mm=short(raw.my||raw.mm,800)||base?.mm||base?.my||n?.my||sp?.my||verbMy.get(verbKey)||'';
  const en=short(raw.en,800)||base?.en||n?.en||sp?.en||verbEn.get(verbKey)||'';
- entries.push({id,de,page:raw.page,forms:short(raw.forms,400),example:short(raw.example,1800),group:!!raw.group,existing:!!base,en:local.en??en,my:local.my??mm,level:raw.level||base?.level||n?.level||refLevel(raw),referenceLevels:raw.referenceLevels,supplement:!!raw.supplement,verb:v?{v1:v[0],v2:v[1],v3:v[2],aux:v[3]}:null,source:raw.supplement?'WortWeg exam supplement':base?'WortWeg main bank':n?'WortWeg noun expansion':sp?'WortWeg special vocabulary':v?'WortWeg verb reference':'New reference entry',mySource:local.my!==undefined?'Personal note':raw.my||raw.mm?'Supplemental translation · review':base?.mm||base?.my?'Main bank':n?.my?'Noun expansion':sp?.my?'Special vocabulary':mm?'Machine-assisted verb gloss · verify':'Not available',enSource:local.en!==undefined?'Personal note':raw.en?'Supplemental translation · review':base?.en||n?.en||sp?.en?'Existing WortWeg glossary':en?'Verb dictionary gloss · verify':'Not available'});
+ entries.push({id,de,page:raw.page,forms:short(raw.forms,400),example:short(raw.example,1800),group:!!raw.group,existing:!!base,en:local.en??en,my:local.my??mm,level:raw.level||base?.level||n?.level||refLevel(raw),referenceLevels:raw.referenceLevels,referencePages:raw.referencePages,supplement:!!raw.supplement,verb:v?{v1:v[0],v2:v[1],v3:v[2],aux:v[3]}:null,source:raw.supplement?'WortWeg exam supplement':base?'WortWeg main bank':n?'WortWeg noun expansion':sp?'WortWeg special vocabulary':v?'WortWeg verb reference':'New reference entry',mySource:local.my!==undefined?'Personal note':raw.my||raw.mm?'Supplemental translation · review':base?.mm||base?.my?'Main bank':n?.my?'Noun expansion':sp?.my?'Special vocabulary':mm?'Machine-assisted verb gloss · verify':'Not available',enSource:local.en!==undefined?'Personal note':raw.en?'Supplemental translation · review':base?.en||n?.en||sp?.en?'Existing WortWeg glossary':en?'Verb dictionary gloss · verify':'Not available'});
  }
 }
 function stat(label,value){const d=node('div','','stat');d.append(node('strong',String(value)),node('span',label,'muted'));return d}
-function stats(){const d=$('stats');d.replaceChildren(stat('Available study entries',entries.length),stat('Personal reference matches',entries.filter(r=>r.referenceLevels.length).length),stat('New exam supplement',entries.filter(r=>r.supplement).length),stat('Existing main-bank words',catalogReady?entries.filter(r=>r.existing).length:'—'),stat('New to main bank',catalogReady?entries.filter(r=>!r.existing).length:'—'),stat('Both meanings present',entries.filter(r=>r.en&&r.my).length),stat('Known',entries.filter(r=>progress[r.id]?.known).length));}
-function status(){const missing=entries.filter(r=>!ready(r)).length;$('status').textContent=(catalogReady?'Main bank and new lessons loaded. ':'Loading built-in vocabulary; if offline, reopen after first connection. ')+missing+' entries need at least one meaning. '+(pack?'Personal reference imported; verify against the PDF. ':'Built-in practice is not an exhaustive official list. Import a personal reference to compare.');}
+function stats(){const d=$('stats');d.replaceChildren(stat('Available study entries',entries.length),stat('Imported reference words',entries.filter(r=>r.referenceLevels.length).length),stat('New exam supplement',entries.filter(r=>r.supplement).length),stat('Existing main-bank words',catalogReady?entries.filter(r=>r.existing).length:'—'),stat('New to main bank',catalogReady?entries.filter(r=>!r.existing).length:'—'),stat('Both meanings present',entries.filter(r=>r.en&&r.my).length),stat('Known',entries.filter(r=>progress[r.id]?.known).length));for(const lv of levels){const refs=entries.filter(r=>r.referenceLevels.includes(lv));const covered=refs.filter(r=>r.existing||r.supplement).length;d.append(stat(lv+' imported reference · already in bank or supplement',refs.length?covered+' / '+refs.length+' ('+Math.round(100*covered/refs.length)+'%)':'Not imported'));}}
+function status(){const missing=entries.filter(r=>!ready(r)).length;$('status').textContent=(catalogReady?'Main bank loaded. '+(supplemental.length?'Exam supplement loaded. ':'Exam supplement not available; try online. '):'Loading built-in vocabulary; if offline, reopen after first connection. ')+missing+' entries need at least one meaning. '+(pack?'Personal reference imported; verify against the PDF. ':'Built-in practice is not an exhaustive official list. Import a personal reference to compare.');}
 function row(r){
  const d=node('article','','entry'),h=node('h3',r.de),b=node('span',refLabel(r),'badge');d.append(h,b,node('p',(catalogReady?(r.existing?'Existing · ':'New to main bank · '):'Unconfirmed · ')+r.source+' · '+r.level,'muted'));
  if(r.forms&&r.forms!==r.de)d.append(node('p',r.forms));if(r.verb)d.append(node('p','V1 '+r.verb.v1+' · V2 '+r.verb.v2+' · V3 '+r.verb.v3+' · '+r.verb.aux,'muted'));
@@ -73,7 +73,7 @@ function row(r){
  const fields=node('div','','fields');for(const [field,label] of [['en','English'],['my','Myanmar']]){const l=node('label',label+' · '+(field==='en'?r.enSource:r.mySource));const input=node('input');input.value=r[field];input.placeholder='Add verified meaning';input.setAttribute('aria-label',label+' meaning for '+r.de);input.addEventListener('change',()=>{if(!Object.hasOwn(notes,r.id))Object.defineProperty(notes,r.id,{value:{},writable:true,enumerable:true,configurable:true});notes[r.id][field]=input.value.trim();r[field]=input.value.trim();persist();stats();status()});l.append(input);fields.append(l)}d.append(fields);
  const a=node('div','','actions'),sp=node('button','Hear German');sp.onclick=()=>speak(r.de);const dict=node('a','Dictionary ↗');dict.href='https://www.dict.cc/?s='+encodeURIComponent(r.de.replace(/^(der|die|das) /,''));dict.target='_blank';dict.rel='noopener noreferrer';const mark=node('button',progress[r.id]?.known?'Known ✓':'Mark known');mark.onclick=()=>{record(r,!progress[r.id]?.known);render()};a.append(sp,dict,mark);d.append(a);return d
 }
-function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.cancel();speechSynthesis.speak(u)}catch{$('status').textContent='German speech is unavailable on this device.'}}
+function speak(t){try{if(window.WortWegAudio?.speak){window.WortWegAudio.speak(t);return}const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.cancel();speechSynthesis.speak(u)}catch{$('status').textContent='German speech is unavailable on this device.'}}
 function screenView(){const actual=!entries.length?'home':screen;for(const id of ['studioHero','studioImport','studioMenu'])$(id).hidden=actual!=='home';$('studioMenu').hidden=actual!=='home'||!entries.length;$('workspace').hidden=actual!=='browse';$('practice').hidden=actual!=='practice';$('studioBack').hidden=actual==='home';$('studioBack').textContent=actual==='practice'?'‹ Vocabulary':'‹ Studio';}
 function openView(view,filter){screen=view;if(filter!==undefined){$('filter').value=filter;$('search').value='';page=1;}render();window.scrollTo(0,0);}
 function render(){stats();status();screenView();if(!entries.length)return;const q=fold($('search').value),f=$('filter').value;filtered=entries.filter(r=>(levelFilter==='ALL'||r.level===levelFilter||r.referenceLevels.includes(levelFilter))&&(f==='all'||(f==='reference'&&r.referenceLevels.length)||(f==='supplement'&&r.supplement)||(f==='existing'&&catalogReady&&r.existing)||(f==='new'&&catalogReady&&!r.existing)||(f==='missing'&&(!r.en||!r.my))||(f==='review'&&!progress[r.id]?.known)||(f==='known'&&progress[r.id]?.known))&&(!q||[r.de,r.en,r.my,r.forms].some(x=>fold(x).includes(q))));
