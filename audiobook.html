@@ -76,14 +76,18 @@ dialog{border:1px solid var(--line);border-radius:20px;padding:24px;max-width:mi
 #reader-app.immersive #stage:focus-visible{outline:2px solid #0071e3;outline-offset:-3px}
 </style>
 <style id="floating-reader-controls">
-#reader-app.immersive.show-topbar #appbar,#reader-app.immersive.show-topbar #transport{display:flex!important;position:fixed;left:50%;transform:translateX(-50%);width:min(1120px,calc(100% - 24px));max-width:calc(100% - 24px);z-index:20;flex-wrap:wrap;background:rgba(255,255,255,.94);border:1px solid rgba(29,29,31,.13);border-radius:16px;box-shadow:0 12px 38px rgba(0,0,0,.13);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-#reader-app.immersive.show-topbar #appbar{top:max(8px,env(safe-area-inset-top));padding:9px 12px;flex-wrap:nowrap}
-#reader-app.immersive.show-topbar #transport{display:block!important;top:var(--floating-transport-top,76px);padding:10px 16px;max-height:min(48dvh,340px);overflow:auto}
-#reader-app.immersive.show-topbar #transport #playback-main{justify-content:center}
-#reader-app.immersive.show-topbar #transport #voice-row{margin-top:5px}
-#reader-app.immersive.show-topbar #transport #status{margin-top:5px}
-#reader-app.immersive.show-topbar #appbar #brand{min-width:0}
-@media(max-width:600px){#reader-app.immersive.show-topbar #appbar,#reader-app.immersive.show-topbar #transport{width:calc(100% - 16px);max-width:calc(100% - 16px);border-radius:13px}#reader-app.immersive.show-topbar #appbar{padding:7px}#reader-app.immersive.show-topbar #transport{padding:8px;max-height:55dvh}}
+/* Keep overlays mounted and outside the reading layout so both directions animate. */
+#reader-app.immersive #appbar,#reader-app.immersive #transport{display:flex!important;position:fixed;left:50%;width:min(1120px,calc(100% - 24px));max-width:calc(100% - 24px);z-index:20;flex-wrap:wrap;background:rgba(255,255,255,.94);border:1px solid rgba(29,29,31,.13);border-radius:16px;box-shadow:0 12px 38px rgba(0,0,0,.13);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(-50%,-12px,0) scale(.99);transform-origin:top center;transition:opacity 220ms ease,transform 260ms cubic-bezier(.22,1,.36,1),visibility 0s linear 260ms}
+#reader-app.immersive #appbar{top:max(8px,env(safe-area-inset-top));padding:9px 12px;flex-wrap:nowrap}
+#reader-app.immersive #transport{display:block!important;top:var(--floating-transport-top,76px);padding:10px 16px;max-height:min(48dvh,340px);overflow:auto;transform:translate3d(-50%,-16px,0) scale(.99)}
+#reader-app.immersive.show-topbar #appbar,#reader-app.immersive.show-topbar #transport{opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(-50%,0,0) scale(1);transition:opacity 230ms ease,transform 340ms cubic-bezier(.22,1,.36,1),visibility 0s}
+#reader-app.immersive.show-topbar #transport{transition-delay:25ms,25ms,0ms}
+#reader-app.immersive #transport #playback-main{justify-content:center}
+#reader-app.immersive #transport #voice-row{margin-top:5px}
+#reader-app.immersive #transport #status{margin-top:5px}
+#reader-app.immersive #appbar #brand{min-width:0}
+@media(max-width:600px){#reader-app.immersive #appbar,#reader-app.immersive #transport{width:calc(100% - 16px);max-width:calc(100% - 16px);border-radius:13px}#reader-app.immersive #appbar{padding:7px}#reader-app.immersive #transport{padding:8px;max-height:55dvh}}
+@media(prefers-reduced-motion:reduce){#reader-app.immersive #appbar,#reader-app.immersive #transport{transition:none!important;transform:translateX(-50%)!important}}
 </style></head><body><main id="reader-app"><header id="appbar"><div id="brand"><a id="home-link" href="./index.html" aria-label="WortWeg Home" title="WortWeg Home">‹</a><div id="brand-copy"><small>WortWeg · Audiobook</small><h1 id="title">Private audiobook</h1></div></div><div id="view-actions" role="group" aria-label="Reader layout"><button id="toggle-library" type="button" aria-controls="library-pane" aria-expanded="true" title="Library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span class="action-label">Library</span></button><button id="toggle-dictionary" type="button" aria-controls="dictionary-pane" aria-expanded="false" title="Dictionary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-3-3-6-3-9-2v14c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 2zM12 7v14"/></svg><span class="action-label">Dictionary</span></button><button id="focus-reader" type="button" aria-pressed="false" title="Clean full-window reading"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span class="action-label">Focus</span></button><button id="fullscreen-reader" type="button" aria-pressed="false" title="Enter full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg><span class="action-label">Full screen</span></button></div></header><div id="workspace" class="library-open"><aside id="library-pane" aria-label="Library"><div class="panel-heading"><h2>Library</h2><button type="button" id="close-library" aria-label="Close library">×</button></div><section id="hp-library" aria-labelledby="hp-title"><div class="row"><div aria-hidden="true" style="border:1px solid #c5cfdf;background:#edf3fa;border-radius:12px;padding:18px;font-size:30px">📖</div><div style="flex:1;min-width:180px"><small>PRIVATE LIBRARY · DE / မြန်မာ</small><h2 id="hp-title" style="margin:5px 0;font-size:20px">Private collection</h2><p id="hp-description" style="margin:4px 0">Personal encrypted library · authorized access</p></div></div><div class="row" style="margin-top:12px"><button class="primary" id="hp-open">▶ Open private book</button><button id="hp-refresh">Refresh private book</button><button id="hp-lock" disabled>Sign out / Lock</button></div><p id="hp-status" role="status" aria-live="polite">Sign in and enter your library password. Reading view: tap to play or pause, swipe to navigate, move your mouse to the top or hold or press Esc for floating controls.</p></section><section id="library-tools"><details><summary>My private book library</summary><p><label class="file">Import book <input id="import" type="file" accept=".json,.txt"></label></p><div class="row"><button id="edit">Edit Myanmar + colours</button><button id="backup">Export book backup</button><button id="restore-previous">Restore previous local book</button><button id="clear">Remove local book</button></div><p><label class="file">Import matching translation pack <input id="translations" type="file" accept=".json"></label></p><small>Imported books and progress are stored in this browser. The personal library uses an encrypted archive. Unlock keys and decrypted book content are session-only. No Drive permission is needed. A system speech voice may use its own service. PDF files require conversion to JSON/TXT first. Translation packs use items with 1-based index, exact de text, my text and align pairs. No automatic translation provider is configured.</small></details></section></aside><article id="reader-pane" aria-label="Audiobook reader"><section id="empty" aria-label="No book open"></section><section id="stage" hidden data-text-size="fit" tabindex="0" aria-label="Audiobook reading area. Tap to play or pause. Swipe horizontally to change sentence. Move your mouse to the top, long press or Escape to show floating controls."><div id="stage-top"><small id="chapterlabel"></small></div><div id="reading-text"><div id="de" lang="de"></div><div id="my" lang="my"></div></div></section><section id="transport" aria-label="Playback controls"><div id="playback-main" class="row"><button id="prev" aria-label="Previous sentence">⏮</button><button id="play" class="primary">▶ Play German</button><button id="next" aria-label="Next sentence">⏭</button><button id="repeat">↻ Restart sentence</button></div><div id="progress-head"><p id="position" class="muted"></p><small id="reader-progress" aria-label="Book progress"></small></div><input id="seek" type="range" min="0" value="0" aria-label="Sentence position"><div id="transport-bottom"><select id="chapter" aria-label="Chapter"></select><div id="player-options"><label>Speed <select id="rate"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label><label>Pause (s) <select id="gap"><option>0</option><option>0.5</option><option selected>1</option><option>2</option><option>3</option></select></label><label><input id="showmy" type="checkbox" checked> မြန်မာစာ</label><label>Text <select id="text-size" aria-label="Reading text size"><option value="fit">Fit</option><option value="compact">Small</option><option value="large">Large</option></select></label></div></div><div id="voice-row"><label>German voice <select id="voice"></select></label></div><p id="status" role="status" aria-live="polite"></p></section></article><aside id="dictionary-pane" aria-label="Dictionary" hidden><div class="panel-heading"><h2>Dictionary</h2><button type="button" id="close-dictionary" aria-label="Close dictionary">×</button></div><section id="wordpanel"><h2>German → Myanmar · Word dictionary</h2><p id="wordcoverage" class="muted" role="status">Loading dictionary…</p><p class="muted">Tap a German word or search the whole imported book. Dictionary meanings are candidates, not verified contextual translations. Unknown words remain explicitly marked.</p><div id="wordmeaning" aria-live="polite">Select a word.</div><label>Personal Myanmar meaning <input id="wordedit" lang="my" placeholder="မြန်မာအဓိပ္ပာယ်"></label><div class="row"><button id="wordsave">Save word meaning</button><button id="wordexport">Export all book words (CSV)</button><label class="file">Import Myanmar word pack <input type="file" id="wordpack" accept=".json"></label></div><input id="wordsearch" type="search" placeholder="Search German word / Myanmar meaning"><label><input id="wordmissing" type="checkbox"> Only untranslated words</label><div id="wordlist"></div></section></aside></div></main><dialog id="vault-dialog"><form id="vault-form"><h2>Unlock private collection</h2><p>Enter your personal library password. It is not sent to any server or saved in browser storage.</p><label for="vault-key">Library password</label><input id="vault-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" required style="width:100%;margin:12px 0"><div class="row"><button type="submit" class="primary">Unlock</button><button type="button" id="vault-cancel">Cancel</button></div></form></dialog><dialog id="editor"><h2>Myanmar sentence</h2><textarea id="translation" lang="my" aria-label="Myanmar translation"></textarea><p>Matching phrases: JSON array of de/my pairs (exact phrases in both sentences).</p><textarea id="alignment" aria-label="Colour alignment JSON"></textarea><p id="editstatus" role="status"></p><div class="row"><button id="saveedit" class="primary">Save</button><button onclick="this.closest('dialog').close()">Cancel</button></div></dialog>
 <script id="enterprise-reader-layout">
 (function(){
@@ -99,7 +103,7 @@ function sync(){
  workspace.classList.toggle('library-open',library);workspace.classList.toggle('dictionary-open',dictionary);
  $('toggle-library').setAttribute('aria-expanded',String(library));$('toggle-dictionary').setAttribute('aria-expanded',String(dictionary));
  $('focus-reader').setAttribute('aria-pressed',String(immersive));
- app.classList.toggle('immersive',immersive);if(!immersive)hideTopbar();scheduleFit();
+ app.classList.toggle('immersive',immersive);if(!immersive)hideTopbar();syncOverlayAccess();scheduleFit();
 }
 function setPanel(panel,open){
  if(open)immersive=false;
@@ -159,27 +163,35 @@ function fitText(){
  apply(Math.floor(low*10)/10);
 }
 
+function syncOverlayAccess(){
+ const hidden=immersive&&!topVisible;
+ for(const el of [appbar,transport]){el.inert=hidden;if(hidden)el.setAttribute('aria-hidden','true');else el.removeAttribute('aria-hidden');}
+}
 function placeTopbar(){
- if(!topVisible||!immersive)return;
- app.style.setProperty('--floating-transport-top',Math.ceil(appbar.getBoundingClientRect().bottom+6)+'px');
+ if(!immersive)return;
+ // Use layout coordinates, not the animated transform, to avoid toolbar jitter.
+ const top=parseFloat(getComputedStyle(appbar).top)||8;
+ app.style.setProperty('--floating-transport-top',Math.ceil(top+appbar.offsetHeight+6)+'px');
 }
 function hideTopbar(){
- clearTimeout(hideTimer);hideTimer=0;topVisible=false;overControls=false;app.classList.remove('show-topbar');
+ clearTimeout(hideTimer);hideTimer=0;topVisible=false;overControls=false;
+ if(immersive&&(appbar.contains(document.activeElement)||transport.contains(document.activeElement)))stage.focus({preventScroll:true});
+ app.classList.remove('show-topbar');syncOverlayAccess();
 }
 function showTopbar(){
  if(!immersive||!lastBook)return;
- clearTimeout(hideTimer);hideTimer=0;topVisible=true;app.classList.add('show-topbar');placeTopbar();
+ clearTimeout(hideTimer);hideTimer=0;if(topVisible)return;placeTopbar();topVisible=true;app.classList.add('show-topbar');syncOverlayAccess();
 }
 function hideTopbarSoon(){
  clearTimeout(hideTimer);
- hideTimer=setTimeout(()=>{if(!overControls)hideTopbar();},1200);
+ hideTimer=setTimeout(()=>{hideTimer=0;if(!overControls&&!appbar.contains(document.activeElement)&&!transport.contains(document.activeElement))hideTopbar();},1200);
 }
 function showControls(){showTopbar();}
 document.addEventListener('pointermove',e=>{
  if(!immersive||!lastBook||e.pointerType==='touch')return;
  if(e.clientY<=64){showTopbar();return;}
  if(!topVisible)return;
- if(appbar.contains(e.target)||transport.contains(e.target)){overControls=true;clearTimeout(hideTimer);return;}
+ if(appbar.contains(e.target)||transport.contains(e.target)){overControls=true;clearTimeout(hideTimer);hideTimer=0;return;}
  overControls=false;if(!hideTimer)hideTopbarSoon();
 });
 for(const el of [appbar,transport]){
@@ -187,6 +199,7 @@ for(const el of [appbar,transport]){
  el.addEventListener('pointerleave',()=>{if(immersive&&topVisible){overControls=false;hideTopbarSoon();}});
  el.addEventListener('focusin',()=>{if(immersive&&topVisible){clearTimeout(hideTimer);hideTimer=0;}});
  el.addEventListener('focusout',()=>{if(immersive&&topVisible&&!overControls)hideTopbarSoon();});
+ el.addEventListener('pointerdown',()=>{clearTimeout(hideTimer);hideTimer=0;});
 }
 window.addEventListener('resize',placeTopbar);
 if(typeof ResizeObserver==='function'){new ResizeObserver(placeTopbar).observe(appbar);}
