@@ -230,7 +230,7 @@ function renderAll(){
  for(let start=0;start<list.length;start+=page){
   const part=list.slice(start,start+page);
   const group=element('div','group');
-  group.append(element('h2','',String(start+1)+'–'+String(start+part.length)+' · '+(start<642?'A1 source entries':'A1 noun expansion')));
+  group.append(element('h2','',String(start+1)+'–'+String(start+part.length)+' · '+(part.every(w=>w.source==='Original A1 Word Bank')?'A1 Word Bank':part.every(w=>w.source!=='Original A1 Word Bank')?'A1 supplementary entries':'A1 Word Bank and supplementary entries')));
   const row=element('div','terms');
   for(const entry of part){
    const btn=element('button','term'+(reviewed[entry.key]?' read':''));btn.type='button';
