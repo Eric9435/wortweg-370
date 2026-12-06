@@ -1,5 +1,5 @@
 const fs=require('node:fs');
-async function exercise(source,html,index,live){
+async function exercise(source,html,index,live,headwords){
  const assert=(x,m)=>{if(!x)throw Error(m)};
  class El{
   constructor(tag='div',text=''){this.tagName=tag;this.children=[];this._text=text;this.value='';this.hidden=false;this.disabled=false;this.dataset={};this.handlers={}}
@@ -15,13 +15,23 @@ async function exercise(source,html,index,live){
  const doc={getElementById:id=>elements[id],createElement:tag=>new El(tag),querySelectorAll:()=>menus};
  const saved=new Map(),storage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)};
  const audio=[];const win={scrollTo(){},addEventListener(){},WortWegNounExpansion:{entries:[]},WortWegAudio:{speak(t){audio.push(t)}}};
- const fetch=async path=>{const val=path==='./index.html'?index:path==='./content/v1/pack.json'?live:null;return {ok:val!==null,text:async()=>val,json:async()=>JSON.parse(val)}};
+ const fetch=async path=>{const val=path==='./index.html'?index:path==='./content/v1/pack.json'?live:path==='./assets/exam-headword-supplement.json'?headwords:null;return {ok:val!==null,text:async()=>val,json:async()=>JSON.parse(val)}};
  const init=new Function('document','window','localStorage','fetch',source);init(doc,win,storage,fetch);
  for(let i=0;i<30;i++)await Promise.resolve();
  const e=id=>elements[id],menu=v=>menus.find(m=>m.dataset.studioFilter===v).click();
  const data=JSON.parse(live),supp=data.lessons.filter(l=>l.id.startsWith('exam-gap-')).flatMap(l=>l.words);
  assert(supp.length>=88,'exam supplement data must include at least 88 words');
  assert(!e('studioMenu').hidden,'built-in study should open without importing');
+ const added=JSON.parse(headwords).entries;
+ assert(added.length>=2342,'added German vocabulary exists');
+ assert(new Set(added.map(w=>w.de)).size===added.length,'headwords unique');
+ menu('headwords');assert(e('count').textContent.startsWith(added.length+' '),'all added words visible without import');
+ e('studyLevel').value='B1';e('studyLevel').onchange();
+ assert(e('count').textContent.startsWith(added.filter(w=>w.level==='B1').length+' '),'added B1 level filter');
+ e('search').value='abbiegen';e('search').oninput();assert(e('count').textContent.startsWith('1 '),'new German word searchable');
+ const headrow=e('items').children[0];headrow.children[headrow.children.length-1].children[0].click();assert(audio.pop()==='abbiegen','added word audio');
+ headrow.children[headrow.children.length-1].children[2].click();assert(JSON.parse(storage.getItem('wortweg-goethe-private-v1')).progress.abbiegen.known===true,'added word known status persists');
+ e('studyLevel').value='ALL';e('studyLevel').onchange();
  menu('supplement');assert(e('count').textContent.startsWith(supp.length+' '),'all supplement words visible');
  e('studyLevel').value='A1';e('studyLevel').onchange();
  const expected=data.lessons.find(l=>l.id==='exam-gap-a1').words.length;
@@ -52,4 +62,4 @@ async function exercise(source,html,index,live){
  const before=storage.getItem('wortweg-goethe-private-v1');await importText('{"schema":"bad","entries":[]}','A1');assert(storage.getItem('wortweg-goethe-private-v1')===before,'invalid import does not overwrite');
  return {supplement:supp.length,flashcard:'PASS',search:'PASS',audioCallback:'PASS',mcq:'PASS',importMerge:'PASS',coverage:'PASS',persistence:'PASS'};
 }
-exercise(...["goethe-vocabulary-studio.js","goethe-vocabulary-studio.html","index.html","content/v1/pack.json"].map(p=>fs.readFileSync(p,'utf8'))).then(r=>console.log('PASS Goethe A1-B1 studio',r)).catch(e=>{console.error(e);process.exitCode=1});
+exercise(...["goethe-vocabulary-studio.js","goethe-vocabulary-studio.html","index.html","content/v1/pack.json","assets/exam-headword-supplement.json"].map(p=>fs.readFileSync(p,'utf8'))).then(r=>console.log('PASS Goethe A1-B1 studio',r)).catch(e=>{console.error(e);process.exitCode=1});
