@@ -4,7 +4,7 @@ const html=fs.readFileSync('index.html','utf8');
 const dataBlock=html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
 assert.ok(dataBlock,'Original bank must remain bundled');
 const bank=JSON.parse(dataBlock[1]);
-assert.equal(bank.bank.length,10876,'Do not change existing learning progress IDs');
+assert.ok(bank.bank.length>=10876&&bank.bank.every((w,i)=>w.id===i+1),'Do not change existing learning progress IDs');
 assert.ok(Array.isArray(bank.curated));
 const sandbox={window:{},Event:class {constructor(type){this.type=type}}};
 vm.createContext(sandbox);
