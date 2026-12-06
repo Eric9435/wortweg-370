@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "source": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/",
+  "models": {
+    "emotional": {
+      "sha256": "c1764e652266cd6dcebf1b95c61973df5970a5f5272e94b655ff1ddf9a99d1ff",
+      "bytes": 76745905,
+      "config": "emotional/config.json",
+      "configSha256": "92895b9e99f7cfc13f4a9879da615c3d6e0baa4d660e26d7b685abdd27a6d1d3",
+      "parts": [
+        {
+          "path": "emotional/part-00.bin",
+          "bytes": 25165824,
+          "sha256": "39f1c5833e46d0d553b4a8ecd54c8fa37cfcb637a72cafbd3e4323397e77ee0e"
+        },
+        {
+          "path": "emotional/part-01.bin",
+          "bytes": 25165824,
+          "sha256": "823db526df37ae538c1edf8ae55bd5987408fad553421a02409e8339e1fe5daa"
+        },
+        {
+          "path": "emotional/part-02.bin",
+          "bytes": 25165824,
+          "sha256": "d8305aeea83257070215141b2522bcd420812e5fc4377ca15bc1ab263299d936"
+        },
+        {
+          "path": "emotional/part-03.bin",
+          "bytes": 1248433,
+          "sha256": "77a89b61bb5b2d5607beea98b4c824aa38c81b900863ff6e64683e009dba6ee5"
+        }
+      ],
+      "source": "de/de_DE/thorsten_emotional/medium/de_DE-thorsten_emotional-medium.onnx"
+    },
+    "narrator": {
+      "sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
+      "bytes": 113895201,
+      "config": "narrator/config.json",
+      "configSha256": "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a",
+      "parts": [
+        {
+          "path": "narrator/part-00.bin",
+          "bytes": 25165824,
+          "sha256": "d696fdd372c2fe2d7a14ebefebcde7e8c356c9c9662f3779b2fbe853ad57dbb2"
+        },
+        {
+          "path": "narrator/part-01.bin",
+          "bytes": 25165824,
+          "sha256": "8f9d2acae2a0056f6787ee78ea8b8713a05133d0282d8e0809328e45417b7abc"
+        },
+        {
+          "path": "narrator/part-02.bin",
+          "bytes": 25165824,
+          "sha256": "acdcf6cf72fb90c25328b9f43668b3cc3ccafa78459a39ed21ce7a1cacf7b265"
+        },
+        {
+          "path": "narrator/part-03.bin",
+          "bytes": 25165824,
+          "sha256": "9bb9d7c88961892955d862823897844e4ce336059258db00663c409ac84f04e6"
+        },
+        {
+          "path": "narrator/part-04.bin",
+          "bytes": 13231905,
+          "sha256": "06df10dbcab399dae3538ba277b4b9366bd9a6f455c7ea07fabdcf1b271d63a3"
+        }
+      ],
+      "source": "de/de_DE/thorsten/high/de_DE-thorsten-high.onnx"
+    },
+    "kerstin": {
+      "sha256": "d352a7641892cebf2903859af94e9ba81a141110215fe3943bcda7f7da401b7a",
+      "bytes": 63104526,
+      "config": "kerstin/config.json",
+      "configSha256": "56e708556b7b9b7a53c4f8957e021421e69f11a600962bba554cffbe72cf2d47",
+      "parts": [
+        {
+          "path": "kerstin/part-00.bin",
+          "bytes": 25165824,
+          "sha256": "bf4a215a53a64a1f04dfc29e08d1ce5431471924918977a761ef369779a5aac2"
+        },
+        {
+          "path": "kerstin/part-01.bin",
+          "bytes": 25165824,
+          "sha256": "0a608d6e506129de034f9a142c0ec26b0cd11b20d113794aa3b5920a60931e8e"
+        },
+        {
+          "path": "kerstin/part-02.bin",
+          "bytes": 12772878,
+          "sha256": "ccdcbf8e29770edbc85e8ea3a1fe6fbb4f130d67386f2d8e64d1e9b16fc97378"
+        }
+      ],
+      "source": "de/de_DE/kerstin/low/de_DE-kerstin-low.onnx"
+    }
+  }
+}
