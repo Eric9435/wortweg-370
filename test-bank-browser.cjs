@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const html=fs.readFileSync('index.html','utf8');
 const bank=JSON.parse(html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1]).bank;
-assert.equal(bank.length,10876,'The shipped Word Bank contains all 10,876 A1-C2 entries');
+assert.ok(bank.length>=10876&&bank.every((w,i)=>w.id===i+1),'Original IDs and appended bank records remain intact');
 const errors=[];
 const dom=new JSDOM(html,{
  url:'https://eric9435.github.io/wortweg-370/',
@@ -30,7 +30,7 @@ for(const lv of ['A1','A2','B1','B2','C1','C2','ALL']){
  pickLevel(lv);
  assert.equal(w.WortWegBank.getView(),'words');
  assert.equal($('ww-bank-level-chooser').hidden,true);
- assert.equal(summary().total,10876);
+ assert.equal(summary().total,bank.length);
  assert.equal(summary().matches,expected.length);
  assert.equal(summary().shown,expected.length);
  assert.equal(summary().mode,'continuous');
