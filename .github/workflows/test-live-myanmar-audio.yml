@@ -11,6 +11,10 @@ on:
       - 'sw.js'
       - '.github/workflows/test-live-myanmar-audio.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Build German neural vocabulary audio", "Build neural Myanmar vocabulary audio"]
+    types: [completed]
+    branches: [main]
 concurrency:
   group: wortweg-live-audio-${{ github.ref }}
   cancel-in-progress: true
@@ -18,6 +22,7 @@ permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,6 +34,7 @@ jobs:
       - run: node test-live-myanmar-audio.cjs
 
   exhaustive-audio:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
