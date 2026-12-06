@@ -72,7 +72,10 @@ jobs:
           Files are split into 24 MiB chunks and checked against the original SHA-256.
           This branch contains model assets only, not audiobook text, audio recordings, credentials, or private content.
           ''')
-          (pack / 'LICENSE-upstream').write_bytes(download('LICENSE'))
+          # The pinned voice repository declares MIT in README metadata, not a root LICENSE file.
+          upstream_readme = download('README.md')
+          if b'license: mit' not in upstream_readme.lower(): raise ValueError('Upstream license metadata changed')
+          (pack / 'LICENSE-upstream').write_bytes(upstream_readme)
           PY
       - name: Publish model-only branch
         shell: bash
