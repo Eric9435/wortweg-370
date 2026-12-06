@@ -22,7 +22,10 @@ async function check(){
  assert(html.includes('lifetime-grammar-myanmar-2.js'),'The published HTML is an older version');
  const scripts=[...new Set([...html.matchAll(/<script[^>]*src="\.(\/[^"]+)"/g)].map(m=>m[1].replace(/^\//,'')))];
  assert(scripts.length>=12,'Expected Lifetime Grammar JS bundles to be referenced');
- const assets=[...new Set([...scripts,'lifetime-grammar.css','ios-polish.js','sw.js'])];
+ const audiobook=(await get('audiobook.html')).toString('utf8');
+ assert(audiobook.includes('id="tablet-touch-reader"'),'Published audiobook is missing the tablet touch UI');
+ assert(audiobook.includes('id="touch-dock"'),'Published audiobook is missing the touch dock');
+ const assets=[...new Set([...scripts,'lifetime-grammar.css','ios-polish.js','sw.js','audiobook.html','audiobook-words.js','audiobook-neural-worker.js'])];
  for(const path of assets){
    const [published,local]=await Promise.all([get(path),fs.readFile(path)]);
    assert.equal(sha(published),sha(local),'Published asset is stale or differs from main: '+path);
@@ -30,7 +33,7 @@ async function check(){
  const worker=(await get('sw.js')).toString('utf8');
  assert(worker.includes("'./lifetime-grammar.html'"),'Lifetime page missing from offline app shell');
  assert(worker.includes('wortweg370-v56')||/const CACHE='wortweg370-v\d+'/.test(worker),'No versioned PWA cache');
- console.log('PASS: GitHub Pages HTTP 200; Home, Lifetime Grammar, and '+assets.length+' published assets match the checked-out commit.');
+ console.log('PASS: GitHub Pages HTTP 200; Home, Lifetime Grammar, Audiobook tablet UI, and '+assets.length+' published assets match the checked-out commit.');
 }
 (async()=>{
  let error;
