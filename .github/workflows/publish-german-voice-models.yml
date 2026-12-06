@@ -1,0 +1,97 @@
+name: Publish German neural voice models
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-german-voice-models.yml'
+permissions:
+  contents: write
+concurrency:
+  group: german-voice-models-v1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify licensed Piper voice assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, urllib.request, time
+          root = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/'
+          specs = {
+              'emotional': ('thorsten_emotional/medium/de_DE-thorsten_emotional-medium.onnx', 'c1764e652266cd6dcebf1b95c61973df5970a5f5272e94b655ff1ddf9a99d1ff'),
+              'narrator': ('thorsten/high/de_DE-thorsten-high.onnx', '9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1'),
+              'kerstin': ('kerstin/low/de_DE-kerstin-low.onnx', 'd352a7641892cebf2903859af94e9ba81a141110215fe3943bcda7f7da401b7a'),
+          }
+          pack = pathlib.Path(os.environ['RUNNER_TEMP']) / 'german-model-pack'
+          pack.mkdir()
+          def download(path):
+              for attempt in range(3):
+                  try:
+                      with urllib.request.urlopen(root + path, timeout=120) as res:
+                          return res.read()
+                  except Exception:
+                      if attempt == 2: raise
+                      time.sleep(2 ** attempt)
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          manifest = {'version': 1, 'source': root, 'models': {}}
+          for key, (path, expected) in specs.items():
+              source = 'de/de_DE/' + path
+              data = download(source)
+              if sha(data) != expected: raise ValueError(f'{key}: model checksum mismatch')
+              config = download(source + '.json')
+              parsed = json.loads(config)
+              if parsed['espeak']['voice'] != 'de': raise ValueError('Incorrect German configuration')
+              if key == 'emotional' and len(parsed['speaker_id_map']) != 8: raise ValueError('Incorrect emotion count')
+              card = download(source.rsplit('/',1)[0] + '/MODEL_CARD')
+              folder = pack / key
+              folder.mkdir()
+              (folder / 'config.json').write_bytes(config)
+              (folder / 'MODEL_CARD').write_bytes(card)
+              parts = []
+              for i, offset in enumerate(range(0, len(data), 24 * 1024 * 1024)):
+                  chunk = data[offset:offset+24*1024*1024]
+                  name = f'part-{i:02d}.bin'
+                  (folder / name).write_bytes(chunk)
+                  parts.append({'path': f'{key}/{name}', 'bytes': len(chunk), 'sha256': sha(chunk)})
+              restored = b''.join((pack / p['path']).read_bytes() for p in parts)
+              if sha(restored) != expected or restored != data: raise ValueError('Split integrity failure')
+              manifest['models'][key] = {'sha256':expected,'bytes':len(data),'config':f'{key}/config.json','configSha256':sha(config),'parts':parts,'source':source}
+              print(f'{key}: verified {len(data):,} bytes in {len(parts)} chunks', flush=True)
+          (pack / 'manifest-v1.json').write_text(json.dumps(manifest, indent=2)+'\n')
+          (pack / 'README.md').write_text('''# WortWeg German neural voice models
+          
+          Model weights mirrored from rhasspy/piper-voices v1.0.0 (MIT repository).
+          The included upstream model cards identify CC0 datasets. Thorsten Voice and Kerstin retain their original attribution.
+          https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/de/de_DE
+          Files are split into 24 MiB chunks and checked against the original SHA-256.
+          This branch contains model assets only, not audiobook text, audio recordings, credentials, or private content.
+          ''')
+          (pack / 'LICENSE-upstream').write_bytes(download('LICENSE'))
+          PY
+      - name: Publish model-only branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=german-voice-models-v1
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git fetch --depth=1 origin "$branch"
+            git switch -c "$branch" FETCH_HEAD
+            cmp manifest-v1.json "$RUNNER_TEMP/german-model-pack/manifest-v1.json"
+            echo "Existing model manifest is identical; no rewrite needed."
+            exit 0
+          fi
+          git switch --orphan "$branch"
+          cp -a "$RUNNER_TEMP/german-model-pack/." .
+          git add -- README.md LICENSE-upstream manifest-v1.json emotional narrator kerstin
+          git diff --cached --stat
+          git commit -m "Publish verified Piper German neural voice models v1"
+          git push origin "HEAD:refs/heads/$branch"
+          git ls-remote --exit-code origin "refs/heads/$branch"
