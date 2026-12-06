@@ -90,11 +90,12 @@ dialog{border:1px solid var(--line);border-radius:20px;padding:24px;max-width:mi
 @media(prefers-reduced-motion:reduce){#reader-app.immersive #appbar,#reader-app.immersive #transport{transition:none!important;transform:translateX(-50%)!important}}
 </style><style id="neural-voice-style">#neural-hint{margin:5px 0 0;color:var(--secondary);font-size:11px;line-height:1.45}#neural-notice{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:16;max-width:calc(100% - 24px);width:max-content;margin:0;padding:9px 14px;border:1px solid #e1e2e7;border-radius:12px;background:rgba(255,255,255,.95);color:#515c6b;font-size:12px;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.06)}#neural-notice[hidden]{display:none!important}</style><style id="tablet-touch-reader">
 #touch-dock{display:none}
-#reader-app.immersive #touch-dock:not([hidden]){display:flex;position:fixed;z-index:21;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);align-items:center;gap:6px;max-width:calc(100% - 16px);padding:5px;border:1px solid #536173;border-radius:20px;background:#17202e;color:white;box-shadow:0 6px 24px #0004}
+#reader-app.immersive.show-topbar #touch-dock:not([hidden]){display:flex;position:fixed;z-index:21;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);align-items:center;gap:6px;max-width:calc(100% - 16px);padding:5px;border:1px solid #536173;border-radius:20px;background:#17202e;color:white;box-shadow:0 6px 24px #0004}
 #touch-dock button{min-width:48px;min-height:48px;padding:8px;color:#fff;background:#263445;border-color:#536173;font-size:18px;touch-action:manipulation}
 #touch-dock button#touch-play{min-width:54px;background:#2465bd;border-color:#6e9bdb}
 #touch-dock button:disabled{opacity:.35}#touch-dock button#touch-menu{font-size:14px;min-width:68px}
-#reader-app.immersive #stage{padding-bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px));touch-action:pinch-zoom}
+#reader-app.immersive #stage{touch-action:pinch-zoom}
+#reader-app.immersive.show-topbar #stage{padding-bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px))}
 #reader-app.immersive #stage.fit-overflow{touch-action:pan-y pinch-zoom}
 #reader-app[data-reader-theme=dark] #stage,#reader-app[data-reader-theme=dark].immersive,#reader-app[data-reader-theme=dark].immersive #workspace,#reader-app[data-reader-theme=dark].immersive #reader-pane{background:#08090b;color:#f5f6fa}
 #reader-app[data-reader-theme=dark] #chapterlabel,#reader-app[data-reader-theme=dark] #my.missing{color:#bac2ce}
@@ -119,7 +120,8 @@ const app=$('reader-app'),stage=$('stage'),reading=$('reading-text'),appbar=$('a
 let topVisible=false,hideTimer=0,overControls=false,lastTap=0;
 const dock=$('touch-dock');
 function updateDock(){
- dock.hidden=!immersive||!lastBook;
+ dock.hidden=!immersive||!lastBook||!topVisible;
+ dock.inert=dock.hidden;
  $('touch-menu').setAttribute('aria-expanded',String(topVisible));
  $('touch-menu').textContent=topVisible?'Hide':'Controls';
  for(const key of ['prev','play','next','repeat'])$('touch-'+key).disabled=$(key).disabled;
@@ -222,26 +224,26 @@ function placeTopbar(){
 }
 function hideTopbar(){
  clearTimeout(hideTimer);hideTimer=0;topVisible=false;overControls=false;
- if(immersive&&(appbar.contains(document.activeElement)||transport.contains(document.activeElement)))stage.focus({preventScroll:true});
- app.classList.remove('show-topbar');syncOverlayAccess();updateDock();
+ if(immersive&&(appbar.contains(document.activeElement)||transport.contains(document.activeElement)||dock.contains(document.activeElement)))stage.focus({preventScroll:true});
+ app.classList.remove('show-topbar');syncOverlayAccess();updateDock();scheduleFit();
 }
 function showTopbar(){
  if(!immersive||!lastBook)return;
- clearTimeout(hideTimer);hideTimer=0;if(topVisible)return;placeTopbar();topVisible=true;app.classList.add('show-topbar');syncOverlayAccess();updateDock();
+ clearTimeout(hideTimer);hideTimer=0;if(topVisible)return;placeTopbar();topVisible=true;app.classList.add('show-topbar');syncOverlayAccess();updateDock();scheduleFit();
 }
 function hideTopbarSoon(){
  clearTimeout(hideTimer);
- hideTimer=setTimeout(()=>{hideTimer=0;const focused=document.activeElement;const keyboardFocus=focused?.matches(':focus-visible')&&(appbar.contains(focused)||transport.contains(focused));if(!overControls&&!keyboardFocus)hideTopbar();},1200);
+ hideTimer=setTimeout(()=>{hideTimer=0;const focused=document.activeElement;const keyboardFocus=focused?.matches(':focus-visible')&&(appbar.contains(focused)||transport.contains(focused)||dock.contains(focused));if(!overControls&&!keyboardFocus)hideTopbar();},1200);
 }
 function showControls(){showTopbar();}
 document.addEventListener('pointermove',e=>{
  if(!immersive||!lastBook||e.pointerType!=='mouse')return;
  if(e.clientY<=64){showTopbar();return;}
  if(!topVisible)return;
- if(appbar.contains(e.target)||transport.contains(e.target)){overControls=true;clearTimeout(hideTimer);hideTimer=0;return;}
+ if(appbar.contains(e.target)||transport.contains(e.target)||dock.contains(e.target)){overControls=true;clearTimeout(hideTimer);hideTimer=0;return;}
  overControls=false;if(!hideTimer)hideTopbarSoon();
 });
-for(const el of [appbar,transport]){
+for(const el of [appbar,transport,dock]){
  el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&immersive&&topVisible){overControls=true;clearTimeout(hideTimer);hideTimer=0;}});
  el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&immersive&&topVisible){overControls=false;hideTopbarSoon();}});
  el.addEventListener('focusin',()=>{if(immersive&&topVisible){clearTimeout(hideTimer);hideTimer=0;}});
@@ -251,15 +253,16 @@ for(const el of [appbar,transport]){
 window.addEventListener('resize',placeTopbar);
 if(typeof ResizeObserver==='function'){new ResizeObserver(placeTopbar).observe(appbar);}
 
-function classifyGesture(dx,dy,elapsed,overflow){if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)return dx<0?'next':'prev';if(!overflow&&Math.abs(dy)>65&&Math.abs(dy)>Math.abs(dx)*1.4)return dy<0?'chapter':'controls';if(Math.abs(dx)<15&&Math.abs(dy)<15&&elapsed>=650)return 'long';return '';}
+function classifyGesture(dx,dy,elapsed,overflow,controlsVisible=false){if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)return dx<0?'next':'prev';if(!overflow&&Math.abs(dy)>65&&Math.abs(dy)>Math.abs(dx)*1.4)return dy<0?(controlsVisible?'hide':'chapter'):'controls';if(Math.abs(dx)<15&&Math.abs(dy)<15&&elapsed>=650)return 'long';return '';}
 stage.addEventListener('pointerdown',e=>{if(!immersive||!e.isPrimary||e.button!==0){pointer=null;return;}pointer={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),word:e.target.closest?.('.wordtap'),type:e.pointerType};});
 stage.addEventListener('pointercancel',()=>{pointer=null;lastTap=0;});
 stage.addEventListener('pointerup',e=>{
  if(!immersive||!pointer||e.pointerId!==pointer.id)return;
  const p=pointer;pointer=null;const dx=e.clientX-p.x,dy=e.clientY-p.y,now=performance.now();
- const action=classifyGesture(dx,dy,now-p.t,stage.classList.contains('fit-overflow'));
+ const action=classifyGesture(dx,dy,now-p.t,stage.classList.contains('fit-overflow'),topVisible);
  if(action){suppressClickUntil=now+500;lastTap=0;
   if(action==='next'||action==='prev')$(action).click();
+  else if(action==='hide'){hideTopbar();}
   else if(action==='chapter'){showControls();$('chapter').focus({preventScroll:true});try{$('chapter').showPicker?.();}catch{}}
   else if(action==='long'&&p.word){setPanel('dictionary',true);window.dispatchEvent(new CustomEvent('wortweg:audiobook-word',{detail:p.word.textContent}));}
   else showControls();
