@@ -24,7 +24,7 @@ assert.ok(match,'Original vocabulary present');
 const wordBank=JSON.parse(match[1]);
 const bank=wordBank.bank.filter(w=>w.level==='A2');
 const curated=wordBank.curated.filter(w=>w.level==='A2');
-assert.equal(bank.length,932);
+assert.equal(bank.filter(w=>w.id<=10876).length,932);
 assert.equal(curated.length,1);
 const nounSrc=read('noun-expansion.js');
 const context={window:{},Event:class {constructor(type){this.type=type}}};
@@ -61,15 +61,15 @@ w.eval(source[1]);
 const $=id=>w.document.getElementById(id);
 setTimeout(()=>{
  try{
-  assert.equal($('bankN').textContent,'932','Use the actual A2 Word Bank');
+  assert.equal($('bankN').textContent,bank.length.toLocaleString('en-US'),'Use the actual A2 Word Bank');
   assert.equal($('nounN').textContent,'243','Use the actual A2 noun expansion');
-  assert.equal($('totalN').textContent,'1,176','Add the curated A2 word as well');
+  assert.equal($('totalN').textContent,(bank.length+curated.length+nouns.length).toLocaleString('en-US'),'Add the curated A2 word as well');
   assert.equal(w.document.querySelectorAll('#storyContent .chapter').length,14,'14 separate readable A2 stories');
   assert.equal(w.document.querySelectorAll('.german-col[lang="de"] p.german').length,14);
   assert.equal(w.document.querySelectorAll('.english-col[lang="en"] p.english').length,14);
   assert.equal(w.document.querySelectorAll('.speech-play').length,14,'Every A2 passage has German narration');
   const rendered=[...w.document.querySelectorAll('#allContent button.term strong')].map(x=>x.textContent);
-  assert.equal(rendered.length,1176,'Every original, curated, and supplemental A2 entry is visible');
+  assert.equal(rendered.length,bank.length+curated.length+nouns.length,'Every original, curated, and supplemental A2 entry is visible');
   for(const item of [...bank,...curated,...nouns])assert.ok(rendered.includes(item.de),'Missing exact A2 source entry: '+item.de);
   for(const key of ['die Unterschrift','Datei speichern','Anmeldung unterschreiben','das Arbeitszimmer'])
    assert.ok(rendered.includes(key),'Foundational A2 vocabulary must be listed: '+key);
@@ -85,7 +85,7 @@ setTimeout(()=>{
   $('search').value='Anmeldung';$('search').dispatchEvent(new w.Event('input'));
   assert.ok(w.document.querySelectorAll('#allContent button.term').length>5);
   $('search').value='';$('search').dispatchEvent(new w.Event('input'));
-  assert.equal(w.document.querySelectorAll('#allContent button.term').length,1176);
+  assert.equal(w.document.querySelectorAll('#allContent button.term').length,bank.length+curated.length+nouns.length);
   const shortcut=read('home-refresh.js');
   assert.match(shortcut,/title:'Complete Reading'/);
   assert.match(shortcut,/location\.href='\.\/complete-reading\.html'/);
@@ -100,7 +100,7 @@ setTimeout(()=>{
   assert.match(read('a1-complete-reader.html'),/href="\.\/complete-reading\.html"/,
    'A1 Back must open level selector');
   dom.window.close();
-  console.log('A2_COMPLETE_READING='+JSON.stringify({bank:bank.length,curated:curated.length,expansion:nouns.length,total:1176,chapters:14,selectors:6}));
-  console.log('PASS: 6 level windows, non-scroll selector, full 1176-entry A2 list, 14 bilingual passages, German TTS, existing A1 and offline/native packaging.');
+  console.log('A2_COMPLETE_READING='+JSON.stringify({bank:bank.length,curated:curated.length,expansion:nouns.length,total:bank.length+curated.length+nouns.length,chapters:14,selectors:6}));
+  console.log('PASS: 6 level windows, non-scroll selector, full updated A2 list, 14 bilingual passages, German TTS, existing A1 and offline/native packaging.');
  }catch(error){dom.window.close();console.error(error);process.exitCode=1;}
 },35);
