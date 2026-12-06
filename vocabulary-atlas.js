@@ -7,7 +7,7 @@
   try{words=JSON.parse(document.getElementById('data').textContent).bank||[];}catch{}
   const count=words.length,formatted=count.toLocaleString('en-US');
   const xml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-  const columns=8,cellW=900,cellH=38,headerH=95,rows=Math.ceil(count/columns);
+  const columns=24,cellW=900,cellH=38,headerH=95,rows=Math.ceil(count/columns);
   const imageWidth=columns*cellW,imageHeight=headerH+rows*cellH+20,ratio=imageHeight/imageWidth;
   let imageUrl=null,tsvUrl=null;
   function buildImage(){
