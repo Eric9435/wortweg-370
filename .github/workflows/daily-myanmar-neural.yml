@@ -1,0 +1,58 @@
+name: Build Daily German Myanmar neural audio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'daily-conversation-core.json'
+      - 'daily-conversation-extra.json'
+      - 'scripts/build-daily-myanmar.py'
+      - 'scripts/merge-daily-myanmar.py'
+      - 'scripts/publish-daily-myanmar.sh'
+      - '.github/workflows/daily-myanmar-neural.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wortweg-daily-myanmar-audio
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate source and prepare pinned Nara Shoon voice
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y lame espeak-ng
+          python -m pip install huggingface_hub
+          python scripts/fetch-nara-model.py "$RUNNER_TEMP/nara"
+          python -m pip install -r "$RUNNER_TEMP/nara/requirements.txt"
+      - name: Synthesize Myanmar sentences
+        run: python scripts/build-daily-myanmar.py --model "$RUNNER_TEMP/nara" --out daily-part --part ${{ matrix.part }} --parts 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-part-${{ matrix.part }}
+          path: daily-part/
+          if-no-files-found: error
+  publish:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: daily-part-*
+          path: daily-parts
+      - name: Validate all unique translations and shard checksums
+        run: python scripts/merge-daily-myanmar.py daily-parts "$RUNNER_TEMP/daily-neural"
+      - name: Publish complete audio bank
+        run: bash scripts/publish-daily-myanmar.sh "$RUNNER_TEMP/daily-neural"
