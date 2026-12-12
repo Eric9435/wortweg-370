@@ -158,7 +158,7 @@
  async function startPlayer(rate){
   const audio=window.WortWegAudio;
   if(!audio?.speakAsync){status.textContent='Audio engine is not available. Reload the app.';return;}
-  playing=true;const token=++run;updatePlayer();
+  playing=true;const token=++run;let unavailableMyanmar=0,deviceMyanmar=0;updatePlayer();
   try{
    while(token===run&&position<end){
     const word=queue[position];saveListening();updatePlayer();ipa.hidden=true;ipa.textContent='';status.textContent='German…';
@@ -171,13 +171,17 @@
       await wait(350/rate);if(token!==run)return;status.textContent='Myanmar…';
       const speakMyanmar=()=>audio.speakAsync(my,'my',language.value==='both'?'neural':'auto',rate);
       myError='';let ok=await speakMyanmar();if(token!==run)return;
-      if(!ok){status.textContent='Retrying Myanmar audio…';await wait(800);if(token!==run)return;myError='';ok=await speakMyanmar();if(token!==run)return;}
-      if(!ok)throw Error(myError||'Myanmar audio could not play. Close and resume to retry this word.');
-     }else{status.textContent='Myanmar translation unavailable for this word.';}
+      const missing=()=>/audio index is out of date or unavailable/i.test(myError);
+      if(!ok&&!missing()){status.textContent='Retrying Myanmar audio…';await wait(800);if(token!==run)return;myError='';ok=await speakMyanmar();if(token!==run)return;}
+      if(!ok&&language.value==='both'&&audio.hasMyanmarVoice?.()){
+       status.textContent='Myanmar · device voice fallback';myError='';ok=await audio.speakAsync(my,'my','auto',rate);if(token!==run)return;if(ok)deviceMyanmar++;
+      }
+      if(!ok){unavailableMyanmar++;status.textContent='Myanmar audio unavailable ('+unavailableMyanmar+' skipped); continuing with German.';await wait(500);if(token!==run)return;}
+     }else{unavailableMyanmar++;status.textContent='Myanmar translation unavailable; continuing with German.';}
     }
     await wait(650/rate);if(token!==run)return;position++;
    }
-   if(token!==run)return;playing=false;clearListening();resume.hidden=true;status.textContent='Finished.';updatePlayer();
+   if(token!==run)return;playing=false;clearListening();resume.hidden=true;status.textContent='Finished.'+(deviceMyanmar?' Myanmar device voice: '+deviceMyanmar+'.':'')+(unavailableMyanmar?' Myanmar audio unavailable: '+unavailableMyanmar+'; reopen after the audio pack updates to review.':'');updatePlayer();
   }catch(e){if(token!==run)return;saveListening();interrupt();status.textContent=e.message+' Close and use Resume last listening session to retry.';updatePlayer();}
  }
  window.addEventListener('pagehide',closePlayer);
