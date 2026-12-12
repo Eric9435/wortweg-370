@@ -263,6 +263,14 @@ async function home(browser,width){
     await p.evaluate(()=>window.scrollTo(0,0));
     check('B2 complete list without pagination or controls @'+width,await p.evaluate(()=>{const s=window.WortWegBank.getSummary();return s.matches>100&&s.shown===s.matches&&document.querySelectorAll('#wordList .ww-bank-entry').length===s.matches&&!document.querySelector('#ww-bank-page-size,#ww-bank-goethe-filter,#ww-bank-more,.ww-goethe-bank-summary')&&!document.querySelector('#wordSearch').getClientRects().length}));
     await screenshot(p,'word-bank-b2-'+width);
+    await p.click('#ww-listen-prefs summary');
+    await p.select('#ww-bank-speed','2');
+    check('Vocabulary speed fits the listening options @'+width,await p.$eval('#ww-bank-speed',el=>{
+      const box=el.getBoundingClientRect(),language=el.closest('label').previousElementSibling.querySelector('select').getBoundingClientRect();
+      return el.value==='2'&&box.width>0&&box.left>=0&&box.right<=innerWidth&&
+        (innerWidth<=600?box.top>=language.bottom:Math.abs(box.top-language.top)<2&&box.left>=language.right);
+    }));
+    await screenshot(p,'vocabulary-speed-'+width);
     await p.evaluate(()=>window.WortWegBank.back());
     check('Bank back returns to chooser @'+width,await p.evaluate(()=>window.WortWegBank.getView()==='levels'&&!!document.getElementById('ww-bank-level-chooser').getClientRects().length&&!document.getElementById('wordList').getClientRects().length));
    }else note('Word Bank @'+width,'Account gate prevented visible browser interaction; unit tests exercise the screen state.');

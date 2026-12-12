@@ -15,7 +15,7 @@ const dom=new JSDOM(html,{
 });
 const w=dom.window;
 const $=id=>w.document.getElementById(id);
-let lastSpoken=null;w.WortWegAudio={speak:de=>{lastSpoken=de;}};
+let lastSpoken=null,lastRate=null;w.WortWegAudio={speak:(de,done,rate)=>{lastSpoken=de;lastRate=rate;}};
 w.eval(fs.readFileSync('bank-browser.js','utf8'));
 w.WortWeg.navigate('bank');
 assert.deepEqual(errors,[],'Original application and bank browser load without errors');
@@ -48,7 +48,12 @@ for(const lv of ['A1','A2','B1','B2','C1','C2','ALL']){
  assert.equal(visible().length,0);
 }
 pickLevel('B1');
-let autoCalls=[];w.WortWegAudio.speakAsync=(value,lang)=>{autoCalls.push([value,lang]);return new Promise(()=>{});};w.WortWegAudio.cancel=()=>{};
+const speed=$('ww-bank-speed');
+assert.equal(speed.value,'1');
+assert.deepEqual([...speed.options].map(o=>o.textContent),['0.75×','1×','1.25×','1.5×','1.75×','2×','2.5×']);
+change(speed,'2');
+assert.equal(w.localStorage.getItem('wortweg-vocabulary-speed-v1'),'2');
+let autoCalls=[];w.WortWegAudio.speakAsync=(value,lang,mode,rate)=>{autoCalls.push([value,lang,mode,rate]);return new Promise(()=>{});};w.WortWegAudio.cancel=()=>{};
 $('ww-bank-listen').click();
 assert.equal($('ww-bank-player').hidden,false);
 assert.ok(w.document.body.classList.contains('ww-bank-listening-open'));
@@ -60,7 +65,7 @@ assert.deepEqual([...w.document.querySelector('.ww-bank-player-stage').children]
 assert.equal($('ww-bank-player').querySelectorAll('button').length,1);
 assert.equal($('ww-bank-player').querySelector('select'),null);
 assert.equal($('ww-listen-prefs').querySelector('select').value,'all');
-assert.deepEqual(autoCalls,[[sample.de,'de']]);
+assert.deepEqual(autoCalls,[[sample.de,'de','neural',2]]);
 assert.equal(w.WortWegBank.back(),true);
 assert.equal($('ww-bank-player').hidden,true);
 assert.equal(w.WortWegBank.getView(),'words');
@@ -69,6 +74,7 @@ const resumeButton=[...$('ww-listen-prefs').querySelectorAll('button')].find(x=>
 assert.ok(resumeButton&&!resumeButton.hidden,'Interrupted session can be resumed');
 assert.equal(JSON.parse(w.localStorage.getItem('wortweg-listening-resume-v1'))['B1|all'].id,sample.id);
 resumeButton.click();
+assert.equal(autoCalls[1][3],2,'Resuming keeps the selected speed');
 assert.equal($('ww-bank-player').hidden,false);
 assert.equal(w.document.querySelector('.ww-bank-player-de').textContent,sample.de,'Resume keeps the interrupted word');
 assert.equal($('ww-bank-player').querySelectorAll('button').length,1,'Resume keeps fullscreen uncluttered');
@@ -81,6 +87,7 @@ w.WortWegAccountSnapshot={uid:null};w.dispatchEvent(new w.CustomEvent('wortweg:a
 assert.equal($('ww-bank-player').hidden,true,'Account change closes active listening');assert.equal(resumeButton.hidden,false,'Guest resume is restored');
 const spoken=visible()[0];spoken.querySelector('button').click();
 assert.equal(lastSpoken,bank.find(x=>String(x.id)===spoken.dataset.wordId).de);
+assert.equal(lastRate,2,'Word speakers use the vocabulary speed');
 w.WortWegBank.back();
 $('ww-bank-goethe-open').click();
 assert.equal(summary().shown,w.WortWegBank.getGoetheSummary().matchedRecords);

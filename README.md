@@ -61,6 +61,7 @@ Sentence Builder is a standalone learning workspace, connected from the main men
 
 - Search and browse all current embedded A1–C2 vocabulary records in separate level screens or the continuous full catalogue.
 - Full-window German → Myanmar neural listening, trilingual display, German IPA, retry on playback errors, account-specific resume, and downloadable level audio packs.
+- In **Vocabulary → Listening options → Playback speed**, choose 0.75×, 1×, 1.25×, 1.5×, 1.75×, 2× or 2.5×. The device remembers your selection for vocabulary sessions and individual word speakers. Pauses scale with the speed. Device voices may vary.
 - Study through quizzes, pronunciation playback, wrong-answer lists and review tools.
 - Flip German–English/Myanmar flashcards and rate them **Again** or **I knew it**.
 - Explore noun gender (der/die/das), noun expansion, and **347 Special Vocabulary** records across connectors, prepositions, interjections, directions, numbers and time.

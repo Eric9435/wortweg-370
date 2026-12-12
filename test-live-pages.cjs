@@ -25,7 +25,7 @@ async function check(){
  const audiobook=(await get('audiobook.html')).toString('utf8');
  assert(audiobook.includes('id="tablet-touch-reader"'),'Published audiobook is missing the tablet touch UI');
  assert(audiobook.includes('id="touch-dock"'),'Published audiobook is missing the touch dock');
- const assets=[...new Set([...scripts,'lifetime-grammar.css','ios-polish.js','sw.js','audiobook.html','audiobook-words.js','audiobook-neural-worker.js'])];
+ const assets=[...new Set([...scripts,'lifetime-grammar.css','ios-polish.js','sw.js','audio.js','bank-browser.js','bank-browser.css','audiobook.html','audiobook-words.js','audiobook-neural-worker.js'])];
  for(const path of assets){
    const [published,local]=await Promise.all([get(path),fs.readFile(path)]);
    assert.equal(sha(published),sha(local),'Published asset is stale or differs from main: '+path);

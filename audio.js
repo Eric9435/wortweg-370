@@ -194,27 +194,84 @@
     if (!context || context.state === 'closed') context = new Constructor();
     if (context.state === 'suspended') context.resume().catch(() => {});
   }
-  async function offlineSpeak(text, id, done = ()=>{}) {
+  function validRate(rate) {
+    return Number.isFinite(rate) && rate >= .75 && rate <= 2.5 ? rate : 1;
+  }
+
+  // Time-scale short speech clips with waveform similarity overlap-add (WSOLA).
+  // Playing an AudioBufferSource faster directly would also raise its pitch.
+  function stretchSpeech(buffer, rate) {
+    if (rate === 1) return buffer;
+    const {sampleRate, numberOfChannels, length} = buffer;
+    const frames = Math.round(length / rate);
+    const hop = Math.min(Math.round(sampleRate * .012), Math.floor(Math.min(frames, length) / 4));
+    if (hop < 2) return buffer;
+    const result = context.createBuffer(numberOfChannels, frames, sampleRate);
+    const input = [], output = [];
+    for (let ch = 0; ch < numberOfChannels; ch++) {
+      input.push(buffer.getChannelData(ch));
+      output.push(result.getChannelData(ch));
+      output[ch].set(input[ch].subarray(0, 2 * hop));
+    }
+
+    // Match overlapping waveforms on one channel and align all channels alike.
+    // Search at roughly 12 kHz to keep the work small on phones.
+    const step = Math.max(1, Math.round(sampleRate / 12000));
+    const radius = Math.round(sampleRate * .007);
+    const src = input[0], dst = output[0];
+    for (let pos = hop; pos + hop < frames; pos += hop) {
+      const size = Math.min(2 * hop, frames - pos);
+      const center = Math.round(pos * (length - size) / (frames - size));
+      const lo = Math.max(0, center - radius), hi = Math.min(length - size, center + radius);
+      let best = center, bestScore = -Infinity;
+      for (let start = lo; start <= hi; start += step) {
+        let dot = 0, energy = 0;
+        for (let j = 0; j < hop; j += step) {
+          const x = dst[pos + j], y = src[start + j];
+          dot += x * y;
+          energy += x * x + y * y;
+        }
+        const score = 2 * dot / (energy + 1e-10) - .02 * Math.abs(start - center) / radius;
+        if (score > bestScore) { best = start; bestScore = score; }
+      }
+      for (let ch = 0; ch < numberOfChannels; ch++) {
+        const a = output[ch], b = input[ch];
+        for (let j = 0; j < hop; j++) {
+          a[pos + j] += (b[best + j] - a[pos + j]) * (j + 1) / hop;
+        }
+        a.set(b.subarray(best + hop, best + size), pos + hop);
+      }
+    }
+    return result;
+  }
+
+  async function playClip(bytes, id, done, rate) {
+    if (!context) throw Error('Audio playback unavailable.');
+    const buffer = await context.decodeAudioData(bytes);
+    if (id !== speechId) return;
+    if (context.state === 'suspended') await context.resume();
+    if (id !== speechId) return;
+    if (context.state !== 'running') throw Error('Tap Listen to enable audio.');
+    source = context.createBufferSource();
+    source.buffer = stretchSpeech(buffer, rate);
+    const gain = context.createGain?.();
+    if (gain) {
+      gain.gain.setValueAtTime(voiceVolume(), context.currentTime);
+      source.connect(gain);
+      gain.connect(context.destination);
+    } else source.connect(context.destination);
+    source.onended = () => { if (id === speechId) done(true); };
+    source.start();
+  }
+
+  async function offlineSpeak(text, id, done, rate) {
     try {
       if (!context) throw new Error('Audio playback is unavailable in this browser.');
       const synthesizer = await engine();
       if (id !== speechId) return;
       const wav = synthesizer.speak(text, {voice: 'de', speed: 145, rawdata: 'array'});
       if (!wav?.length) throw new Error('German pronunciation could not be generated.');
-      const buffer = await context.decodeAudioData(new Uint8Array(wav).buffer);
-      if (id !== speechId) return;
-      if (context.state === 'suspended') await context.resume();
-      if (context.state !== 'running') throw new Error('Tap the speaker again to enable audio.');
-      source = context.createBufferSource();
-      source.buffer = buffer;
-      const voiceGain = context.createGain?.();
-      if (voiceGain) {
-        voiceGain.gain.setValueAtTime(voiceVolume(), context.currentTime);
-        source.connect(voiceGain);
-        voiceGain.connect(context.destination);
-      } else source.connect(context.destination);
-      source.onended = () => { if (id === speechId) done(true); };
-      source.start();
+      await playClip(new Uint8Array(wav).buffer, id, done, rate);
     } catch (error) {
       if (id !== speechId) return;
       if (state.state !== 'error') setState({...state, message: error.message});
@@ -228,7 +285,8 @@
     try{source?.stop();}catch{}source=undefined;
     try{window.speechSynthesis?.cancel();}catch{}
   }
-  function speak(text, complete) {
+  function speak(text, complete, rate = 1) {
+    rate = validRate(rate);
     text = String(text || '').trim();
     if (!text) {complete?.(false);return;}
     cancelSpeech();
@@ -247,13 +305,13 @@
         if (id !== speechId || switched) return;
         switched = true;
         try { window.speechSynthesis.cancel(); } catch {}
-        offlineSpeak(text, id, done);
+        offlineSpeak(text, id, done, rate);
       };
       try {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.voice = voice;
         utterance.lang = voice.lang;
-        utterance.rate = .78;
+        utterance.rate = .78 * rate;
         utterance.pitch = 1;
         utterance.volume = voiceVolume();
         utterance.onstart = () => clearTimeout(timer);
@@ -266,7 +324,7 @@
         return;
       } catch { fallback(); return; }
     }
-    offlineSpeak(text, id, done);
+    offlineSpeak(text, id, done, rate);
   }
   // Public, versioned speech assets: no API keys or personal data in the client.
   const MY_CACHE='wortweg370-voice-my-neural-v1';
@@ -308,7 +366,7 @@
     for(const path of paths)if(!await store.match(MY_ROOT+path))throw Error('Not enough offline storage. Free some space and retry.');
     return {covered,total:texts.length,provider:m.provider,files:paths.size};
   }
-  async function packedMyanmar(text,id,done){
+  async function packedMyanmar(text,id,done,rate){
     try{
       let m=await myManifest();
       if(id!==speechId)return;
@@ -320,14 +378,7 @@
       const [path,offset,length]=entry;
       if(myLastShard!==path){const bytes=await(await myResource(path)).arrayBuffer();if(id!==speechId)return;myLastShard=path;myLastBytes=bytes;}
       if(id!==speechId)return;
-      if(!context)throw Error('Audio playback unavailable.');
-      const buffer=await context.decodeAudioData(myLastBytes.slice(offset,offset+length));
-      if(id!==speechId)return;
-      if(context.state==='suspended')await context.resume();
-      if(context.state!=='running')throw Error('Tap Play to enable audio.');
-      source=context.createBufferSource();source.buffer=buffer;
-      const gain=context.createGain?.();if(gain){gain.gain.setValueAtTime(voiceVolume(),context.currentTime);source.connect(gain);gain.connect(context.destination);}else source.connect(context.destination);
-      source.onended=()=>{if(id===speechId)done(true);};source.start();
+      await playClip(myLastBytes.slice(offset,offset+length),id,done,rate);
     }catch(error){if(id===speechId){window.dispatchEvent(new CustomEvent('wortweg:myanmar-audio-error',{detail:String(error.message||error)}));done(false);}}
   }
   // Device-independent, standard German neural vocabulary pack.
@@ -364,7 +415,7 @@
     for(const path of paths)if(!await store.match(DE_ROOT+path))throw Error('Not enough offline storage.');
     return {covered,total:texts.length,provider:m.provider,files:paths.size};
   }
-  async function packedGerman(text,id,done){
+  async function packedGerman(text,id,done,rate){
     try{
       let m=await deManifest();if(id!==speechId)return;
       const key=myText(text);if(!m.entries[key])m=await deManifest(true);if(id!==speechId)return;
@@ -372,43 +423,38 @@
       const [path,offset,length]=entry;
       if(deLastShard!==path){const bytes=await(await deResource(path)).arrayBuffer();if(id!==speechId)return;deLastShard=path;deLastBytes=bytes;}
       if(id!==speechId)return;
-      if(!context)throw Error('Audio playback unavailable.');
-      const buffer=await context.decodeAudioData(deLastBytes.slice(offset,offset+length));if(id!==speechId)return;
-      if(context.state==='suspended')await context.resume();
-      if(context.state!=='running')throw Error('Tap Listen to enable audio.');
-      source=context.createBufferSource();source.buffer=buffer;
-      const gain=context.createGain?.();if(gain){gain.gain.setValueAtTime(voiceVolume(),context.currentTime);source.connect(gain);gain.connect(context.destination);}else source.connect(context.destination);
-      source.onended=()=>{if(id===speechId)done(true);};source.start();
+      await playClip(deLastBytes.slice(offset,offset+length),id,done,rate);
     }catch(error){if(id===speechId){window.dispatchEvent(new CustomEvent('wortweg:german-neural-fallback',{detail:String(error.message||error)}));done(false);}}
   }
-  function speakGermanNeural(text){
+  function speakGermanNeural(text,rate){
     return new Promise(resolve=>{
       cancelSpeech();try{unlockAudio();}catch{}
       const id=++speechId;pendingSpeech=resolve;
       packedGerman(text,id,ok=>{
         if(id!==speechId||pendingSpeech!==resolve)return;
         pendingSpeech=undefined;
-        if(ok)resolve(true);else speak(text,resolve);
-      });
+        if(ok)resolve(true);else speak(text,resolve,rate);
+      },rate);
     });
   }
   function myanmarVoice(){
     try{return window.speechSynthesis?.getVoices().filter(v=>/^(my|mya|bur)(?:[-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService))[0];}catch{return undefined;}
   }
-  function speakAsync(text,lang='de',preferred='auto'){
+  function speakAsync(text,lang='de',preferred='auto',rate=1){
+    rate=validRate(rate);
     return new Promise(resolve=>{
-      if(lang!=='my'){if(preferred==='neural')speakGermanNeural(text).then(resolve);else speak(text,resolve);return;}
+      if(lang!=='my'){if(preferred==='neural')speakGermanNeural(text,rate).then(resolve);else speak(text,resolve,rate);return;}
       cancelSpeech();
       if(!myText(text)){resolve(false);return;}
       try{unlockAudio();}catch{}
       const id=++speechId;pendingSpeech=resolve;
       let timer,switched=false;
       const done=ok=>{clearTimeout(timer);if(id!==speechId||pendingSpeech!==resolve)return;pendingSpeech=undefined;resolve(ok);};
-      const fallback=()=>{clearTimeout(timer);if(id!==speechId||switched)return;switched=true;try{window.speechSynthesis?.cancel();}catch{}packedMyanmar(text,id,done);};
+      const fallback=()=>{clearTimeout(timer);if(id!==speechId||switched)return;switched=true;try{window.speechSynthesis?.cancel();}catch{}packedMyanmar(text,id,done,rate);};
       const voice=myanmarVoice();
       if(preferred==='neural'||!voice||!window.SpeechSynthesisUtterance){fallback();return;}
       try{
-        const u=new SpeechSynthesisUtterance(String(text));u.voice=voice;u.lang=voice.lang;u.rate=.88;u.volume=voiceVolume();
+        const u=new SpeechSynthesisUtterance(String(text));u.voice=voice;u.lang=voice.lang;u.rate=.88*rate;u.volume=voiceVolume();
         u.onstart=()=>{clearTimeout(timer);timer=setTimeout(fallback,45000);};u.onend=()=>{if(!switched)done(true);};u.onerror=fallback;
         timer=setTimeout(fallback,6000);window.speechSynthesis.speak(u);
       }catch{fallback();}

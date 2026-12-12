@@ -51,6 +51,11 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
    if(window.speechSynthesis)Object.defineProperty(window.speechSynthesis,'getVoices',{value:()=>[]});
   });
   await page.goto(BASE+'index.html?test=real-audio&fresh='+Date.now(),{waitUntil:'networkidle2',timeout:90000});
+  // Pages may still be publishing when the push workflow starts.
+  for(let retry=0;retry<10&&!await page.$('#ww-bank-speed');retry++){
+   await new Promise(resolve=>setTimeout(resolve,10000));
+   await page.reload({waitUntil:'networkidle2',timeout:90000});
+  }
   await page.waitForFunction(()=>window.WortWegAudio?.speakAsync&&window.WortWegBank?.openLevel&&document.querySelector('.ww-bank-player-en'),{timeout:60000});
   try{
    await page.evaluate(()=>{window.WortWeg.navigate('bank');window.WortWegBank.showLevels();});
@@ -69,6 +74,19 @@ const PACK='https://raw.githubusercontent.com/Eric9435/wortweg-370/myanmar-neura
   assert.ok(firstPair.every(x=>x.duration>0.1&&x.peak>0.001&&x.ended),'German and Myanmar produced non-silent completed audio buffers');
   await page.evaluate(()=>document.querySelector('[aria-label="Close listening player"]').click());
   console.log('PASS actual B1 German → Myanmar playback',JSON.stringify(firstPair));
+  await page.select('#ww-bank-speed','2');
+  await page.evaluate(()=>{
+   window.__wwAudioTrace.length=0;
+   document.querySelector('#ww-listen-prefs input').value='1';
+   document.querySelector('#ww-bank-listen').click();
+  });
+  await page.waitForFunction(()=>window.__wwAudioTrace.filter(x=>x.ended).length>=2,{timeout:30000});
+  const fastPair=await page.evaluate(()=>window.__wwAudioTrace.slice(0,2));
+  await page.evaluate(()=>document.querySelector('[aria-label="Close listening player"]').click());
+  for(const [i,clip] of fastPair.entries()){
+   assert.ok(clip.ended&&clip.peak>0.001&&Math.abs(clip.duration*2-firstPair[i].duration)<0.001,JSON.stringify({firstPair,fastPair}));
+  }
+  console.log('PASS 2× German and Myanmar B1 audio',JSON.stringify(fastPair));
   const tests=await page.evaluate(async entries=>{
    const words=JSON.parse(document.getElementById('data').textContent).bank;
    const samples=[];

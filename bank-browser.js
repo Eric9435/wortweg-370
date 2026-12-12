@@ -1,7 +1,7 @@
 /* WortWeg 370 · one complete continuous list per selected CEFR level. */
 (()=>{
  'use strict';
- const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css?v=132';document.head.append(stylesheet);
+ const stylesheet=document.createElement('link');stylesheet.rel='stylesheet';stylesheet.href='./bank-browser.css?v=145';document.head.append(stylesheet);
  const $=id=>document.getElementById(id);
  const section=$('bank'),list=$('wordList'),search=$('wordSearch'),level=$('bankLevel'),counter=$('bankCount'),data=$('data');
  if(!section||!list||!search||!level||!counter||!data)return;
@@ -57,9 +57,10 @@
  const examStyle=make('style');examStyle.textContent='.ww-goethe-badge{display:inline-block;margin:4px 0 0 6px;padding:3px 7px;border-radius:6px;background:#ffedd5;color:#7c2d12;border:1px solid #fdba74;font-size:11px;font-weight:700;line-height:1.3;vertical-align:middle;white-space:normal}.ww-goethe-official{border-inline-start:3px solid #d97706!important}';document.head.append(examStyle);
  function play(word){
   closePlayer();
-  if(window.WortWegAudio?.speak){window.WortWegAudio.speak(word);return;}
+  if(window.WortWegAudio?.speak){window.WortWegAudio.speak(word,undefined,playbackRate());return;}
   if(typeof window.SpeechSynthesisUtterance==='function'&&window.speechSynthesis){
    const utterance=new window.SpeechSynthesisUtterance(word);utterance.lang='de-DE';
+   utterance.rate=playbackRate();
    window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
   }
  }
@@ -88,6 +89,20 @@
  const startAt=control('Start at word',make('input'));startAt.type='number';startAt.min='1';startAt.step='1';startAt.value='1';
  const length=control('Listen to',make('select'));for(const [v,t] of [['all','Entire level'],['5','5 words'],['30','30 words']]){const o=make('option','',t);o.value=v;length.append(o);}
  const language=control('Audio language',make('select'));for(const [v,t] of [['both','German → Myanmar (Neural)'],['native','German → Myanmar (Device voice)'],['de','German only']]){const o=make('option','',t);o.value=v;language.append(o);}
+ const speed=control('Playback speed',make('select'));speed.id='ww-bank-speed';
+ const rates=[0.75,1,1.25,1.5,1.75,2,2.5],speedKey='wortweg-vocabulary-speed-v1';
+ for(const rate of rates){
+  const option=make('option','',rate+'×');option.value=String(rate);speed.append(option);
+ }
+ function playbackRate(){const rate=Number(speed.value);return rates.includes(rate)?rate:1;}
+ speed.value='1';
+ try{
+  const saved=Number(localStorage.getItem(speedKey));
+  if(rates.includes(saved))speed.value=String(saved);
+ }catch{} // Listening still works when storage is disabled.
+ speed.addEventListener('change',()=>{
+  try{localStorage.setItem(speedKey,String(playbackRate()));}catch{}
+ });
  const germanMode=control('German voice',make('select'));for(const [v,t] of [['neural','Clear neural German (recommended)'],['auto','Device German voice']]){const o=make('option','',t);o.value=v;germanMode.append(o);}
  const downloadStatus=make('p','muted','');downloadStatus.setAttribute('role','status');
  const resume=button('Resume last listening session',()=>{const saved=savedListening()[state.level+'|'+state.exam];const i=state.matches.findIndex(w=>w.id===saved?.id);if(i<0){downloadStatus.textContent='No saved listening session for this level.';return;}startAt.value=String(i+1);openPlayer();});
@@ -127,9 +142,10 @@
   if(!state.matches.length)return;interrupt();sessionOwner=currentOwner();queue=state.matches.slice();
   first=position=Math.max(0,Math.min(queue.length-1,Math.floor(Number(startAt.value)||1)-1));
   end=length.value==='all'?queue.length:Math.min(queue.length,first+Number(length.value));
-  prefs.open=false;previousFocus=document.activeElement;playerTitle.textContent=(state.exam==='official'?'Goethe B1':state.level==='ALL'?'All levels':state.level)+' · Listening';
+  const rate=playbackRate();
+  prefs.open=false;previousFocus=document.activeElement;playerTitle.textContent=(state.exam==='official'?'Goethe B1':state.level==='ALL'?'All levels':state.level)+' · Listening'+(rate===1?'':' · '+rate+'×');
   ipa.hidden=true;ipa.textContent='';player.hidden=false;document.body.classList.add('ww-bank-listening-open');
-  updatePlayer();exit.focus();startPlayer();
+  updatePlayer();exit.focus();startPlayer(rate);
  }
  function closePlayer(){
   if(player.hidden)return;if(position<end){saveListening();startAt.value=String(position+1);resume.hidden=state.searchView;window.dispatchEvent(new Event('wortweg:study-changed'));}interrupt();player.hidden=true;queue=[];
@@ -139,7 +155,7 @@
  window.addEventListener('wortweg:german-neural-fallback',()=>{if(!player.hidden)status.textContent='German · device fallback';});
  let myError='';window.addEventListener('wortweg:myanmar-audio-error',e=>{myError=String(e.detail||'');});
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
- async function startPlayer(){
+ async function startPlayer(rate){
   const audio=window.WortWegAudio;
   if(!audio?.speakAsync){status.textContent='Audio engine is not available. Reload the app.';return;}
   playing=true;const token=++run;updatePlayer();
@@ -147,18 +163,19 @@
    while(token===run&&position<end){
     const word=queue[position];saveListening();updatePlayer();ipa.hidden=true;ipa.textContent='';status.textContent='German…';
     const currentPosition=position;audio.germanIPA?.(word.de).then(p=>{if(token===run&&position===currentPosition&&p){ipa.textContent='/'+p+'/';ipa.hidden=false;}}).catch(()=>{});
-    const de=await audio.speakAsync(word.de,'de',germanMode.value);if(token!==run)return;
+    const de=await audio.speakAsync(word.de,'de',germanMode.value,rate);if(token!==run)return;
     if(!de)throw Error('German audio unavailable. Check your speech settings.');
     if(language.value!=='de'){
      const my=String(word.mm||word.my||'').trim();
      if(my&&/[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff]/.test(my)){
-      await wait(350);if(token!==run)return;status.textContent='Myanmar…';
-      myError='';let ok=await audio.speakAsync(my,'my',language.value==='both'?'neural':'auto');if(token!==run)return;
-      if(!ok){status.textContent='Retrying Myanmar audio…';await wait(800);if(token!==run)return;myError='';ok=await audio.speakAsync(my,'my',language.value==='both'?'neural':'auto');if(token!==run)return;}
+      await wait(350/rate);if(token!==run)return;status.textContent='Myanmar…';
+      const speakMyanmar=()=>audio.speakAsync(my,'my',language.value==='both'?'neural':'auto',rate);
+      myError='';let ok=await speakMyanmar();if(token!==run)return;
+      if(!ok){status.textContent='Retrying Myanmar audio…';await wait(800);if(token!==run)return;myError='';ok=await speakMyanmar();if(token!==run)return;}
       if(!ok)throw Error(myError||'Myanmar audio could not play. Close and resume to retry this word.');
      }else{status.textContent='Myanmar translation unavailable for this word.';}
     }
-    await wait(650);if(token!==run)return;position++;
+    await wait(650/rate);if(token!==run)return;position++;
    }
    if(token!==run)return;playing=false;clearListening();resume.hidden=true;status.textContent='Finished.';updatePlayer();
   }catch(e){if(token!==run)return;saveListening();interrupt();status.textContent=e.message+' Close and use Resume last listening session to retry.';updatePlayer();}
