@@ -56,7 +56,10 @@ def main():
                     if clip.startswith(b"ID3") or clip[0]==255 and clip[1]&224==224:
                         already.add(text)
         selected=[t for t in selected if t not in already]
-        print("Reusing existing audio; remaining",len(selected),flush=True)
+        # Prioritize the B1 review vocabulary, then generate every remaining key.
+        priority=set(bylevel.get("B1",[]))
+        selected.sort(key=lambda t: t not in priority)
+        print("Reusing existing audio; remaining",len(selected),"B1 missing",sum(t in priority for t in selected),"of",len(ordered),"current unique translations",flush=True)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
     entries={};shards={};failures={}
     def encode(text):
