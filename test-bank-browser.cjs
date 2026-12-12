@@ -106,5 +106,31 @@ assert.ok(fs.readFileSync('sw.js','utf8').includes("'./bank-browser.js','./bank-
 assert.ok(fs.readFileSync('mobile/scripts/prepare.mjs','utf8').includes("'bank-browser.css','bank-browser.js'"));
 assert.ok(html.includes('if(window.WortWegBank?.render)return window.WortWegBank.render();'));
 assert.deepEqual(errors,[]);
-dom.window.close();
-console.log('PASS: all six CEFR levels and full catalogue, one uninterrupted list, hidden controls, Goethe labels, audio, search, offline/native assets.');
+(async()=>{
+ w.WortWegBank.openLevel('B1');
+ const prefs=$('ww-listen-prefs');
+ prefs.querySelector('input').value='1';
+ prefs.querySelector('select').value='5';
+ change(speed,'2.5');
+ let neural=0;const calls=[];
+ w.WortWegAudio.hasMyanmarVoice=()=>neural===2;
+ w.WortWegAudio.speakAsync=async(value,lang,mode,rate)=>{
+  calls.push({value,lang,mode,rate});
+  if(lang==='my'&&mode==='neural'&&++neural<=2){
+   w.dispatchEvent(new w.CustomEvent('wortweg:myanmar-audio-error',{detail:'Myanmar audio index is out of date or unavailable.'}));
+   return false;
+  }
+  return true;
+ };
+ $('ww-bank-listen').click();
+ const status=()=>w.document.querySelector('.ww-bank-player-status').textContent;
+ for(let i=0;i<100&&!status().startsWith('Finished.');i++)await new Promise(r=>setTimeout(r,50));
+ assert.match(status(),/^Finished\./);
+ assert.match(status(),/Myanmar device voice: 1/);
+ assert.match(status(),/Myanmar audio unavailable: 1/);
+ assert.equal(calls.filter(c=>c.lang==='de').length,5);
+ assert.equal(calls.filter(c=>c.lang==='my'&&c.mode==='auto').length,1);
+ assert.ok(calls.every(c=>c.rate===2.5),'Both languages retain the selected rate');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: missing Myanmar audio skips or uses the device fallback without stopping 2.5x playback.');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>dom.window.close());
