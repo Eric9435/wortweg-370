@@ -23,6 +23,7 @@ const actions=[
  {id:'sentence-builder',icon:'▧',title:'Lifetime Sentence Builder',caption:'A1–C2 Grammar + 12 Tenses · 360 drag-and-drop exercises',run:()=>{window.location.href='./sentence-builder.html';return true;}},
  {id:'gender-lifetime',icon:'Aa',title:'Gender Lifetime',caption:'der · die · das · 14 chapters (A1–C2)',run:()=>{window.location.href='./gender-lifetime.html';return true;}},
  {id:'goethe-exam',icon:'◎',title:'Goethe Exam Prep',caption:'A1–C2 · 100 topics · exam skills',run:()=>{window.location.href='./goethe-exam.html';return true;}},
+ {id:'goethe-vocabulary-studio',icon:'W',title:'Goethe Vocabulary Studio',caption:'A1–B1 · Vocabulary, root verbs, flashcards & MCQ',run:()=>{window.location.href='./goethe-vocabulary-studio.html';return true;}},
  {id:'special',icon:'Aa+',title:'Special Vocabulary',caption:'Conjunctions, numbers, time & more',run:()=>{if(window.WortWegSpecialVocabulary?.open){window.WortWegSpecialVocabulary.open();return true}return false}},
  {id:'atlas',icon:'▦',title:'Vocabulary Atlas',caption:'Live A1–C2 word bank · SVG and TSV export',run:()=>{window.WortWegVocabularyAtlas?.open?.();return true}},
  {id:'verb-forms',icon:'V³',title:'Lifetime Verbs · V1 V2 V3',caption:'WortWeg verbs + ~8,000 dictionary entries',run:()=>{
