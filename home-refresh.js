@@ -19,6 +19,7 @@ const actions=[
  {id:'review',icon:'↻',title:'Review',caption:'Words to revisit',run:()=>clickExisting('[data-nav="review"]')},
  {id:'library',icon:'▤',title:'Word Library',caption:'Your word history',run:()=>{if(window.WortWegSeenWords?.open){window.WortWegSeenWords.open();return true;}return clickExisting('[data-nav="seen"]');}},
  {id:'grammar',icon:'Aa',title:'Grammar',caption:'A1–C1 academy',run:()=>{if(window.WortWegGrammar?.open){window.WortWegGrammar.open();return true;}return clickExisting('#wg-grammar-launch');}},
+ {id:'b1-grammar-lab',icon:'B1',title:'B1 Grammar Lab',caption:'810 sentences · 709 verbs · 3,178 German–Myanmar vocabulary entries',run:()=>{window.location.href='./b1-grammar-lab.html';return true;}},
  {id:'grammar-200',icon:'☑',title:'Grammar 200',caption:'A1–C1 · 200 complete sentences',run:()=>{window.location.href='./grammar-200.html';return true;}},
  {id:'sentence-builder',icon:'▧',title:'Lifetime Sentence Builder',caption:'A1–C2 Grammar + 12 Tenses · 360 drag-and-drop exercises',run:()=>{window.location.href='./sentence-builder.html';return true;}},
  {id:'gender-lifetime',icon:'Aa',title:'Gender Lifetime',caption:'der · die · das · 14 chapters (A1–C2)',run:()=>{window.location.href='./gender-lifetime.html';return true;}},
